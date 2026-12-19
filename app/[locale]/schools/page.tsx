@@ -1,8 +1,8 @@
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { direction, listMySchools, type Locale } from '@/lib/schools'
+import { createSupabaseServerClient } from '@/lib/server/ssr'
 import ar from '@/messages/ar.json'
 import fr from '@/messages/fr.json'
 
@@ -19,25 +19,7 @@ function resolveLocale(value: string): Locale {
 
 async function SchoolsContent({ locale }: { locale: Locale }) {
   const t = messages[locale]
-  const cookieStore = await cookies()
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-  if (!url || !key) throw new Error('Supabase server configuration is missing')
-
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll()
-      },
-      setAll(cookiesToSet) {
-        try {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options),
-          )
-        } catch {}
-      },
-    },
-  })
+  const supabase = await createSupabaseServerClient()
 
   const {
     data: { user },
@@ -76,6 +58,16 @@ async function SchoolsContent({ locale }: { locale: Locale }) {
               </span>
             ))}
           </div>
+          {school.roles.some(
+            (role) => role === 'direction' || role === 'secretariat',
+          ) ? (
+            <Link
+              href={`/${locale}/schools/${school.id}/students`}
+              className="mt-4 inline-block rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            >
+              {t.schools.manage}
+            </Link>
+          ) : null}
         </li>
       ))}
     </ul>

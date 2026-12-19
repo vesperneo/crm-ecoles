@@ -21,10 +21,14 @@ type MembershipRow = {
   schools: EmbeddedSchool | EmbeddedSchool[] | null
 }
 
-function pickSchool(value: MembershipRow['schools']): EmbeddedSchool | null {
+export function pickEmbedded<T>(value: T | T[] | null): T | null {
   if (!value) return null
   if (Array.isArray(value)) return value[0] ?? null
   return value
+}
+
+function pickSchool(value: MembershipRow['schools']): EmbeddedSchool | null {
+  return pickEmbedded(value)
 }
 
 export async function listMySchools(

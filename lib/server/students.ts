@@ -1,10 +1,11 @@
+import type { EducationCycle } from '../levels'
 import {
   assertActiveSchoolStaff,
   getAdmin,
   getOrInviteUser,
 } from './admin'
 
-export type EducationCycle = 'primaire' | 'college'
+export type { EducationCycle } from '../levels'
 
 export type CreateStudentInput = {
   firstName: string

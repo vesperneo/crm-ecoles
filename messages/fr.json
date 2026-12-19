@@ -19,6 +19,7 @@
     "loading": "Chargement des écoles…",
     "empty": "Aucune école n'est liée à ce compte",
     "open": "Ouvrir",
+    "manage": "Gérer l'école",
     "roles": {
       "direction": "Direction",
       "secretariat": "Secrétariat",
@@ -26,6 +27,153 @@
       "enseignant": "Enseignant",
       "parent": "Parent",
       "eleve": "Élève"
+    }
+  },
+  "admin": {
+    "nav": {
+      "schools": "Mes écoles",
+      "students": "Élèves",
+      "classes": "Classes",
+      "admissions": "Admissions"
+    },
+    "select": "Sélectionner…",
+    "cycles": {
+      "primaire": "Primaire",
+      "college": "Collège"
+    },
+    "errors": {
+      "invalid": "Données invalides. Veuillez vérifier le formulaire.",
+      "forbidden": "Vous n'avez pas les droits pour cette action.",
+      "email_required": "L'e-mail est obligatoire pour un élève du collège (création du compte).",
+      "account_forbidden_for_primaire": "Un élève du primaire ne peut pas avoir de compte : laissez l'e-mail vide.",
+      "duplicate": "Cet élément existe déjà.",
+      "class_mismatch": "Le niveau de l'élève ne correspond pas à celui de la classe.",
+      "student_not_found": "Élève introuvable.",
+      "lead_not_found": "Demande d'admission introuvable.",
+      "already_enrolled": "Cette demande a déjà été convertie en élève.",
+      "error": "Une erreur est survenue. Veuillez réessayer."
+    },
+    "success": {
+      "studentCreated": "Élève créé avec succès.",
+      "guardianAdded": "Responsable ajouté avec succès.",
+      "yearCreated": "Année scolaire créée.",
+      "classCreated": "Classe créée.",
+      "enrolled": "Élève inscrit dans la classe.",
+      "leadCreated": "Demande d'admission enregistrée.",
+      "leadConverted": "Demande convertie : le compte élève a été créé."
+    },
+    "students": {
+      "title": "Élèves",
+      "subtitle": "Liste des élèves de l'école et comptes élèves (collège uniquement).",
+      "empty": "Aucun élève pour le moment.",
+      "list": {
+        "birthDate": "Naissance",
+        "accountYes": "Compte actif",
+        "accountNo": "Sans compte",
+        "guardians": "Responsables"
+      },
+      "create": {
+        "title": "Nouvel élève",
+        "firstName": "Prénom",
+        "lastName": "Nom",
+        "birthDate": "Date de naissance",
+        "level": "Niveau",
+        "email": "E-mail",
+        "emailHint": "Obligatoire pour un élève du collège (création du compte) ; interdit pour le primaire.",
+        "submit": "Créer l'élève",
+        "pending": "Création…"
+      },
+      "guardian": {
+        "title": "Ajouter un responsable",
+        "student": "Élève",
+        "firstName": "Prénom",
+        "lastName": "Nom",
+        "email": "E-mail",
+        "phone": "Téléphone",
+        "relationship": "Lien de parenté",
+        "submit": "Ajouter le responsable",
+        "pending": "Ajout…"
+      }
+    },
+    "classes": {
+      "title": "Années, classes et inscriptions",
+      "subtitle": "Gérez les années scolaires, les classes et les inscriptions des élèves.",
+      "years": {
+        "title": "Années scolaires",
+        "empty": "Aucune année scolaire.",
+        "current": "En cours",
+        "create": {
+          "title": "Nouvelle année scolaire",
+          "label": "Intitulé (ex. 2026-2027)",
+          "startsOn": "Début",
+          "endsOn": "Fin",
+          "isCurrent": "Définir comme année en cours",
+          "submit": "Créer l'année",
+          "pending": "Création…"
+        }
+      },
+      "classList": {
+        "title": "Classes",
+        "empty": "Aucune classe.",
+        "year": "Année",
+        "level": "Niveau"
+      },
+      "createClass": {
+        "title": "Nouvelle classe",
+        "year": "Année scolaire",
+        "name": "Nom de la classe",
+        "level": "Niveau",
+        "submit": "Créer la classe",
+        "pending": "Création…"
+      },
+      "enrollments": {
+        "title": "Inscriptions",
+        "empty": "Aucune inscription.",
+        "student": "Élève",
+        "class": "Classe",
+        "year": "Année",
+        "statuses": {
+          "active": "Active",
+          "completed": "Terminée",
+          "withdrawn": "Retirée"
+        },
+        "create": {
+          "title": "Inscrire un élève",
+          "student": "Élève",
+          "class": "Classe",
+          "submit": "Inscrire",
+          "pending": "Inscription…"
+        }
+      }
+    },
+    "admissions": {
+      "title": "Admissions",
+      "subtitle": "Suivez les demandes d'admission et convertissez-les en élèves.",
+      "empty": "Aucune demande d'admission.",
+      "list": {
+        "desired": "Demande",
+        "notes": "Notes",
+        "statuses": {
+          "new": "Nouvelle",
+          "contacted": "Contactée",
+          "visit": "Visite",
+          "enrolled": "Inscrite",
+          "lost": "Perdue"
+        },
+        "convert": "Convertir en élève",
+        "converting": "Conversion…"
+      },
+      "create": {
+        "title": "Nouvelle demande",
+        "firstName": "Prénom",
+        "lastName": "Nom",
+        "email": "E-mail",
+        "phone": "Téléphone",
+        "level": "Niveau souhaité",
+        "notes": "Notes",
+        "submit": "Enregistrer la demande",
+        "pending": "Enregistrement…"
+      }
     }
   }
 }

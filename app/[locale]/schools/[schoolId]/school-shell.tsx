@@ -1,0 +1,101 @@
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import type { ReactNode } from 'react'
+import { direction, listMySchools, type Locale } from '@/lib/schools'
+import { createSupabaseServerClient } from '@/lib/server/ssr'
+import ar from '@/messages/ar.json'
+import fr from '@/messages/fr.json'
+
+const messages = { fr, ar }
+
+type Section = 'students' | 'classes' | 'admissions'
+
+export async function SchoolShell({
+  locale,
+  schoolId,
+  active,
+  children,
+}: {
+  locale: Locale
+  schoolId: string
+  active: Section
+  children: ReactNode
+}) {
+  const t = messages[locale].admin
+  const supabase = await createSupabaseServerClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect(`/${locale}/login`)
+
+  const schools = await listMySchools(supabase)
+  const school = schools.find((item) => item.id === schoolId)
+  const canManage = school?.roles.some(
+    (role) => role === 'direction' || role === 'secretariat',
+  )
+  if (!school || !canManage) notFound()
+
+  const nav: { key: Section; href: string; label: string }[] = [
+    {
+      key: 'students',
+      href: `/${locale}/schools/${schoolId}/students`,
+      label: t.nav.students,
+    },
+    {
+      key: 'classes',
+      href: `/${locale}/schools/${schoolId}/classes`,
+      label: t.nav.classes,
+    },
+    {
+      key: 'admissions',
+      href: `/${locale}/schools/${schoolId}/admissions`,
+      label: t.nav.admissions,
+    },
+  ]
+
+  return (
+    <main
+      dir={direction(locale)}
+      lang={locale}
+      className="min-h-screen bg-zinc-50 px-6 py-10 dark:bg-black"
+    >
+      <div className="mx-auto w-full max-w-5xl">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">
+              {messages[locale].app.name}
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+              {school.name}
+            </h1>
+          </div>
+          <Link
+            href={`/${locale}/schools`}
+            className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-200"
+          >
+            {t.nav.schools}
+          </Link>
+        </div>
+
+        <nav className="mt-6 flex flex-wrap gap-2 border-b border-zinc-200 pb-4 dark:border-zinc-800">
+          {nav.map((item) => (
+            <Link
+              key={item.key}
+              href={item.href}
+              aria-current={item.key === active ? 'page' : undefined}
+              className={
+                item.key === active
+                  ? 'rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white dark:bg-emerald-600'
+                  : 'rounded-full px-4 py-2 text-sm font-medium text-zinc-600 transition hover:text-emerald-700 dark:text-zinc-300 dark:hover:text-emerald-400'
+              }
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="mt-8">{children}</div>
+      </div>
+    </main>
+  )
+}
