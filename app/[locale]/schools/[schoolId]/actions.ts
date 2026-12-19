@@ -6,6 +6,13 @@ import { redirect } from 'next/navigation'
 import type { ActionState } from '@/lib/forms'
 import { cycleForLevel } from '@/lib/levels'
 import { assertActiveSchoolStaff } from '@/lib/server/admin'
+import {
+  recordAttendance,
+  type AttendanceStatus,
+} from '@/lib/server/attendance'
+import { generateBulletin, validateBulletin } from '@/lib/server/bulletins'
+import { createHomework } from '@/lib/server/homework'
+import { recordGrade } from '@/lib/server/grades'
 import { convertLead } from '@/lib/server/leads'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { addGuardian, createStudent } from '@/lib/server/students'
@@ -20,6 +27,9 @@ const KNOWN_ERRORS = new Set([
   'student_not_found',
   'lead_not_found',
   'already_enrolled',
+  'not_enrolled',
+  'bulletin_not_found',
+  'no_entries',
 ])
 
 type ActionContext = {
@@ -83,6 +93,22 @@ async function ensureStaff(ctx: ActionContext): Promise<ActionState> {
 
 function revalidateSection(ctx: ActionContext, section: string): void {
   revalidatePath(`/${ctx.locale}/schools/${ctx.schoolId}/${section}`)
+}
+
+async function classYearId(
+  ctx: ActionContext,
+  classId: string,
+): Promise<string | null> {
+  if (!classId) return null
+  const { data: classRow, error } = await ctx.supabase
+    .from('classes')
+    .select('academic_year_id')
+    .eq('id', classId)
+    .eq('school_id', ctx.schoolId)
+    .maybeSingle()
+  if (error) throw error
+  if (!classRow) return null
+  return classRow.academic_year_id as string
 }
 
 export async function createStudentAction(
@@ -291,6 +317,170 @@ export async function convertLeadAction(
     await convertLead(ctx.userId, leadId)
     revalidateSection(ctx, 'admissions')
     return { ok: 'leadConverted' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function recordAttendanceAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const classId = formValue(formData, 'classId')
+    const date = formValue(formData, 'date')
+    if (!classId) return { error: 'invalid' }
+
+    const academicYearId = await classYearId(ctx, classId)
+    if (!academicYearId) return { error: 'invalid' }
+
+    const { data: enrollmentRows, error: enrollmentError } = await ctx.supabase
+      .from('enrollments')
+      .select('student_id')
+      .eq('school_id', ctx.schoolId)
+      .eq('class_id', classId)
+      .eq('academic_year_id', academicYearId)
+    if (enrollmentError) throw enrollmentError
+
+    const entries: { studentId: string; status: AttendanceStatus }[] = []
+    for (const row of (enrollmentRows ?? []) as { student_id: string }[]) {
+      if (formData.has(`justified_${row.student_id}`)) {
+        entries.push({ studentId: row.student_id, status: 'justified' })
+      } else if (formData.has(`absent_${row.student_id}`)) {
+        entries.push({ studentId: row.student_id, status: 'absent' })
+      }
+    }
+    if (entries.length === 0) return { error: 'no_entries' }
+
+    await recordAttendance(ctx.userId, ctx.schoolId, {
+      classId,
+      academicYearId,
+      date,
+      entries,
+    })
+    revalidateSection(ctx, 'attendance')
+    return { ok: 'attendanceRecorded' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function recordGradeAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const classId = formValue(formData, 'classId')
+    const studentId = formValue(formData, 'studentId')
+    const subject = formValue(formData, 'subject')
+    const rawValue = formValue(formData, 'value')
+    if (!classId || !studentId || !rawValue) return { error: 'invalid' }
+
+    const value = Number(rawValue)
+    if (!Number.isFinite(value)) return { error: 'invalid' }
+
+    const academicYearId = await classYearId(ctx, classId)
+    if (!academicYearId) return { error: 'invalid' }
+
+    const rawCoefficient = formValue(formData, 'coefficient')
+    const rawTerm = formValue(formData, 'term')
+
+    await recordGrade(ctx.userId, ctx.schoolId, {
+      classId,
+      academicYearId,
+      studentId,
+      subject,
+      value,
+      coefficient: rawCoefficient ? Number(rawCoefficient) : undefined,
+      term: rawTerm ? Number(rawTerm) : undefined,
+    })
+    revalidateSection(ctx, 'grades')
+    return { ok: 'gradeRecorded' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function createHomeworkAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const classId = formValue(formData, 'classId')
+    const title = formValue(formData, 'title')
+
+    const academicYearId = await classYearId(ctx, classId)
+    if (!academicYearId) return { error: 'invalid' }
+
+    await createHomework(ctx.userId, ctx.schoolId, {
+      classId,
+      academicYearId,
+      title,
+      description: formValue(formData, 'description'),
+      dueDate: formValue(formData, 'dueDate') || null,
+    })
+    revalidateSection(ctx, 'homework')
+    return { ok: 'homeworkCreated' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function generateBulletinAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const studentId = formValue(formData, 'studentId')
+    const academicYearId = formValue(formData, 'academicYearId')
+    const rawTerm = formValue(formData, 'term')
+    if (!studentId || !academicYearId || !rawTerm) {
+      return { error: 'invalid' }
+    }
+
+    await generateBulletin(ctx.userId, ctx.schoolId, {
+      studentId,
+      academicYearId,
+      term: Number(rawTerm),
+    })
+    revalidateSection(ctx, 'bulletins')
+    return { ok: 'bulletinGenerated' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function validateBulletinAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const bulletinId = formValue(formData, 'bulletinId')
+    if (!bulletinId) return { error: 'invalid' }
+
+    await validateBulletin(ctx.userId, ctx.schoolId, bulletinId)
+    revalidateSection(ctx, 'bulletins')
+    return { ok: 'bulletinValidated' }
   } catch (error) {
     return errorState(error)
   }

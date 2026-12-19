@@ -398,6 +398,16 @@ test('un semestre invalide est refusé', async () => {
   ).rejects.toThrow('invalid')
 })
 
+test("une année d'une autre école est refusée", async () => {
+  await expect(
+    generateBulletin(secA.id, A, {
+      studentId: studentA1,
+      academicYearId: yearB,
+      term: 1,
+    }),
+  ).rejects.toThrow('invalid')
+})
+
 test('un parent obtient le résumé RPC de son enfant', async () => {
   const { data, error } = await parentA.client.rpc('bulletin_subjects', {
     p_student: studentA1,

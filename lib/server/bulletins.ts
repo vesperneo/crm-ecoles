@@ -78,6 +78,15 @@ export async function generateBulletin(
   const admin = getAdmin()
   await assertStudentInSchool(admin, schoolId, studentId)
 
+  const { data: year, error: yearError } = await admin
+    .from('academic_years')
+    .select('id')
+    .eq('id', academicYearId)
+    .eq('school_id', schoolId)
+    .maybeSingle()
+  if (yearError) throw yearError
+  if (!year) throw new Error('invalid')
+
   const { data: existing, error: existingError } = await admin
     .from('bulletins')
     .select('id, status')

@@ -34,7 +34,11 @@
       "schools": "Mes écoles",
       "students": "Élèves",
       "classes": "Classes",
-      "admissions": "Admissions"
+      "admissions": "Admissions",
+      "attendance": "Absences",
+      "grades": "Notes",
+      "homework": "Devoirs",
+      "bulletins": "Bulletins"
     },
     "select": "Sélectionner…",
     "cycles": {
@@ -51,6 +55,9 @@
       "student_not_found": "Élève introuvable.",
       "lead_not_found": "Demande d'admission introuvable.",
       "already_enrolled": "Cette demande a déjà été convertie en élève.",
+      "not_enrolled": "L'élève n'est pas inscrit dans cette classe pour cette année.",
+      "bulletin_not_found": "Bulletin introuvable.",
+      "no_entries": "Cochez au moins un élève absent.",
       "error": "Une erreur est survenue. Veuillez réessayer."
     },
     "success": {
@@ -60,7 +67,12 @@
       "classCreated": "Classe créée.",
       "enrolled": "Élève inscrit dans la classe.",
       "leadCreated": "Demande d'admission enregistrée.",
-      "leadConverted": "Demande convertie : le compte élève a été créé."
+      "leadConverted": "Demande convertie : le compte élève a été créé.",
+      "attendanceRecorded": "Absences enregistrées.",
+      "gradeRecorded": "Note enregistrée.",
+      "homeworkCreated": "Devoir créé.",
+      "bulletinGenerated": "Bulletin généré.",
+      "bulletinValidated": "Bulletin validé."
     },
     "students": {
       "title": "Élèves",
@@ -173,6 +185,107 @@
         "notes": "Notes",
         "submit": "Enregistrer la demande",
         "pending": "Enregistrement…"
+      }
+    },
+    "attendance": {
+      "title": "Absences",
+      "subtitle": "Enregistrez les absences par classe et par jour.",
+      "form": {
+        "class": "Classe",
+        "date": "Date",
+        "students": "Élèves",
+        "absent": "Absent",
+        "justified": "Justifié",
+        "pickClass": "Choisissez une classe pour voir ses élèves.",
+        "noStudent": "Aucun élève inscrit dans cette classe.",
+        "submit": "Enregistrer les absences",
+        "pending": "Enregistrement…"
+      },
+      "recent": {
+        "title": "Absences récentes",
+        "empty": "Aucune absence enregistrée."
+      },
+      "statuses": {
+        "absent": "Absent",
+        "justified": "Justifié"
+      }
+    },
+    "grades": {
+      "title": "Notes",
+      "subtitle": "Saisissez les notes par classe, par matière et par semestre.",
+      "form": {
+        "class": "Classe",
+        "student": "Élève",
+        "subject": "Matière",
+        "value": "Note / 20",
+        "coefficient": "Coefficient",
+        "term": "Semestre",
+        "submit": "Enregistrer la note",
+        "pending": "Enregistrement…"
+      },
+      "terms": {
+        "1": "Semestre 1",
+        "2": "Semestre 2"
+      },
+      "recent": {
+        "title": "Notes récentes",
+        "empty": "Aucune note enregistrée."
+      }
+    },
+    "homework": {
+      "title": "Devoirs",
+      "subtitle": "Créez les devoirs à faire pour chaque classe.",
+      "form": {
+        "class": "Classe",
+        "title": "Titre",
+        "description": "Description",
+        "dueDate": "À rendre pour le",
+        "submit": "Créer le devoir",
+        "pending": "Création…"
+      },
+      "list": {
+        "empty": "Aucun devoir.",
+        "due": "Échéance",
+        "noDue": "Pas d'échéance"
+      }
+    },
+    "bulletins": {
+      "title": "Bulletins",
+      "subtitle": "Générez les bulletins et validez-les après vérification.",
+      "form": {
+        "student": "Élève",
+        "year": "Année scolaire",
+        "term": "Semestre",
+        "submit": "Générer le bulletin",
+        "pending": "Génération…"
+      },
+      "terms": {
+        "1": "Semestre 1",
+        "2": "Semestre 2"
+      },
+      "list": {
+        "empty": "Aucun bulletin.",
+        "details": "Détails",
+        "validate": "Valider",
+        "validating": "Validation…",
+        "statuses": {
+          "draft": "Brouillon",
+          "validated": "Validé"
+        }
+      },
+      "detail": {
+        "back": "Retour à la liste",
+        "subjects": "Notes par matière",
+        "subject": "Matière",
+        "average": "Moyenne",
+        "coefficient": "Coef.",
+        "gradesCount": "Notes",
+        "overall": "Moyenne générale",
+        "absences": "Absences",
+        "absencesTotal": "Total",
+        "absencesJustified": "Justifiées",
+        "noGrades": "Aucune note pour ce semestre.",
+        "noOverall": "—"
       }
     }
   }

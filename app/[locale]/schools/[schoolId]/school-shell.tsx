@@ -8,7 +8,14 @@ import fr from '@/messages/fr.json'
 
 const messages = { fr, ar }
 
-type Section = 'students' | 'classes' | 'admissions'
+type Section =
+  | 'students'
+  | 'classes'
+  | 'admissions'
+  | 'attendance'
+  | 'grades'
+  | 'homework'
+  | 'bulletins'
 
 export async function SchoolShell({
   locale,
@@ -50,6 +57,26 @@ export async function SchoolShell({
       key: 'admissions',
       href: `/${locale}/schools/${schoolId}/admissions`,
       label: t.nav.admissions,
+    },
+    {
+      key: 'attendance',
+      href: `/${locale}/schools/${schoolId}/attendance`,
+      label: t.nav.attendance,
+    },
+    {
+      key: 'grades',
+      href: `/${locale}/schools/${schoolId}/grades`,
+      label: t.nav.grades,
+    },
+    {
+      key: 'homework',
+      href: `/${locale}/schools/${schoolId}/homework`,
+      label: t.nav.homework,
+    },
+    {
+      key: 'bulletins',
+      href: `/${locale}/schools/${schoolId}/bulletins`,
+      label: t.nav.bulletins,
     },
   ]
 
