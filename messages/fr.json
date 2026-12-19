@@ -1,0 +1,31 @@
+{
+  "app": {
+    "name": "CRM Écoles",
+    "tagline": "Admissions, scolarité et communication avec les parents"
+  },
+  "login": {
+    "title": "Connexion",
+    "subtitle": "Accédez à l’espace de votre école",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "submit": "Se connecter",
+    "submitting": "Connexion en cours…",
+    "invalid": "E-mail ou mot de passe incorrect.",
+    "genericError": "Une erreur est survenue. Veuillez réessayer."
+  },
+  "schools": {
+    "title": "Mes écoles",
+    "subtitle": "Choisissez une école pour continuer",
+    "loading": "Chargement des écoles…",
+    "empty": "Aucune école n'est liée à ce compte",
+    "open": "Ouvrir",
+    "roles": {
+      "direction": "Direction",
+      "secretariat": "Secrétariat",
+      "comptable": "Comptable",
+      "enseignant": "Enseignant",
+      "parent": "Parent",
+      "eleve": "Élève"
+    }
+  }
+}
