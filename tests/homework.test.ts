@@ -83,9 +83,6 @@ async function insertEnrollment(
   if (error) throw error
 }
 
-let homeworkClassA: string
-let homeworkCollegeA: string
-
 beforeAll(async () => {
   A = await createSchool(`Ecole A ${crypto.randomUUID()}`)
   B = await createSchool(`Ecole B ${crypto.randomUUID()}`)
@@ -163,23 +160,19 @@ beforeAll(async () => {
   await insertEnrollment(secA.client, A, studentCollegeA, classCollegeA, yearA)
   await insertEnrollment(dirB.client, B, studentB, classB, yearB)
 
-  homeworkClassA = (
-    await createHomework(teacherA.id, A, {
-      classId: classA,
-      academicYearId: yearA,
-      title: 'Devoir CE1',
-      description: 'Exercices page 12',
-      dueDate: '2026-10-10',
-    })
-  ).homeworkId
+  await createHomework(teacherA.id, A, {
+    classId: classA,
+    academicYearId: yearA,
+    title: 'Devoir CE1',
+    description: 'Exercices page 12',
+    dueDate: '2026-10-10',
+  })
 
-  homeworkCollegeA = (
-    await createHomework(dirA.id, A, {
-      classId: classCollegeA,
-      academicYearId: yearA,
-      title: 'Devoir 1AC',
-    })
-  ).homeworkId
+  await createHomework(dirA.id, A, {
+    classId: classCollegeA,
+    academicYearId: yearA,
+    title: 'Devoir 1AC',
+  })
 })
 
 test('un enseignant crée un devoir pour sa classe', async () => {
