@@ -1,16 +1,11 @@
 import { fileURLToPath } from 'node:url'
 import { config } from 'dotenv'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { Role } from '../lib/roles'
+
+export type { Role }
 
 config({ path: fileURLToPath(new URL('../.env.test', import.meta.url)) })
-
-export type Role =
-  | 'direction'
-  | 'secretariat'
-  | 'comptable'
-  | 'enseignant'
-  | 'parent'
-  | 'eleve'
 
 const url = process.env.SUPABASE_URL
 const anonKey = process.env.SUPABASE_ANON_KEY
@@ -40,7 +35,7 @@ export const anon: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
 
 export async function createUser(
   email: string,
-): Promise<{ id: string; client: SupabaseClient }> {
+): Promise<{ id: string; email: string; client: SupabaseClient }> {
   const password = `Pw-${crypto.randomUUID()}`
 
   const { data, error } = await admin.auth.admin.createUser({
@@ -60,7 +55,7 @@ export async function createUser(
   })
   if (signInError) throw signInError
 
-  return { id: data.user.id, client }
+  return { id: data.user.id, email: data.user.email ?? email, client }
 }
 
 export async function createSchool(name: string): Promise<string> {
