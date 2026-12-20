@@ -18,6 +18,7 @@ type Section =
   | 'bulletins'
   | 'invoices'
   | 'payments'
+  | 'import'
 
 export async function SchoolShell({
   locale,
@@ -89,6 +90,11 @@ export async function SchoolShell({
       key: 'payments',
       href: `/${locale}/schools/${schoolId}/payments`,
       label: t.nav.payments,
+    },
+    {
+      key: 'import',
+      href: `/${locale}/schools/${schoolId}/import`,
+      label: t.nav.import,
     },
   ]
 

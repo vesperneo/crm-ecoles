@@ -87,7 +87,8 @@
       "homework": "Devoirs",
       "bulletins": "Bulletins",
       "invoices": "Factures",
-      "payments": "Paiements"
+      "payments": "Paiements",
+      "import": "Import"
     },
     "select": "Sélectionner…",
     "methods": {
@@ -113,6 +114,10 @@
       "bulletin_not_found": "Bulletin introuvable.",
       "no_entries": "Cochez au moins un élève absent.",
       "invoice_not_found": "Facture introuvable.",
+      "invalid_headers": "En-têtes CSV invalides. Colonnes attendues : last_name, first_name, birth_date, cycle, level, email.",
+      "file_too_large": "Fichier trop volumineux : 200 lignes et 1 Mo maximum.",
+      "empty_file": "Fichier vide.",
+      "duplicate_row": "Doublon dans le fichier (même nom, prénom, date de naissance et niveau).",
       "error": "Une erreur est survenue. Veuillez réessayer."
     },
     "success": {
@@ -403,6 +408,38 @@
         "method": "Moyen"
       },
       "noUnpaidInvoice": "Aucune facture non soldée à encaisser."
+    },
+    "import": {
+      "title": "Import Excel",
+      "subtitle": "Importez des élèves depuis un fichier CSV exporté d’Excel.",
+      "format": {
+        "title": "Format attendu",
+        "description": "Fichier CSV en UTF-8, séparateur « ; » ou « , », avec une ligne d’en-tête. Dans Excel : « Fichier > Exporter > Créer CSV ».",
+        "columns": {
+          "last_name": "Nom (obligatoire)",
+          "first_name": "Prénom (obligatoire)",
+          "birth_date": "Date de naissance AAAA-MM-JJ (optionnelle)",
+          "cycle": "Cycle : primaire ou college (obligatoire)",
+          "level": "Niveau, ex. 4AP ou 1AC (obligatoire)",
+          "email": "E-mail (obligatoire au collège, interdit au primaire)"
+        }
+      },
+      "file": "Fichier CSV",
+      "analyze": "Analyser le fichier",
+      "analyzing": "Analyse…",
+      "preview": {
+        "title": "Analyse du fichier",
+        "valid": "Lignes valides",
+        "invalid": "Lignes en erreur"
+      },
+      "confirm": "Importer les lignes valides",
+      "confirming": "Import…",
+      "results": {
+        "title": "Résultat de l’import",
+        "imported": "Lignes importées",
+        "failed": "Lignes en erreur"
+      },
+      "noValidRows": "Aucune ligne valide à importer."
     }
   }
 }

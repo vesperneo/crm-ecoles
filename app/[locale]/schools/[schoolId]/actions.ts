@@ -4,6 +4,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { ActionState } from '@/lib/forms'
+import {
+  parseStudentsCsv,
+  validateImportRows,
+  type ImportRowResult,
+  type ImportState,
+} from '@/lib/import'
+import { importStudents } from '@/lib/server/import-students'
 import { cycleForLevel } from '@/lib/levels'
 import { assertActiveSchoolStaff } from '@/lib/server/admin'
 import {
@@ -542,5 +549,119 @@ export async function recordPaymentAction(
     return { ok: 'paymentRecorded' }
   } catch (error) {
     return errorState(error)
+  }
+}
+
+const IMPORT_MAX_FILE_SIZE = 1_000_000
+
+type ImportContext = {
+  locale: 'fr' | 'ar'
+  schoolId: string
+  userId: string
+}
+
+async function getImportContext(
+  formData: FormData,
+): Promise<
+  | { ok: true; context: ImportContext }
+  | { ok: false; state: ImportState }
+> {
+  const locale = formData.get('locale') === 'ar' ? 'ar' : 'fr'
+  const schoolId = formValue(formData, 'schoolId')
+  if (!schoolId) {
+    return { ok: false, state: { phase: 'error', error: 'invalid' } }
+  }
+
+  const supabase = await createSupabaseServerClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect(`/${locale}/login`)
+
+  return {
+    ok: true,
+    context: { locale, schoolId, userId: user.id },
+  }
+}
+
+export async function parseImportAction(
+  _prevState: ImportState,
+  formData: FormData,
+): Promise<ImportState> {
+  const result = await getImportContext(formData)
+  if (!result.ok) return result.state
+
+  const file = formData.get('file')
+  if (!(file instanceof File)) return { phase: 'error', error: 'invalid' }
+  if (file.size === 0) return { phase: 'error', error: 'empty_file' }
+  if (file.size > IMPORT_MAX_FILE_SIZE) {
+    return { phase: 'error', error: 'file_too_large' }
+  }
+
+  const content = await file.text()
+  const parsed = parseStudentsCsv(content)
+  if (!parsed.ok) return { phase: 'error', error: parsed.error }
+
+  const validCount = parsed.rows.filter((row) => row.ok).length
+  return {
+    phase: 'preview',
+    rows: parsed.rows,
+    validCount,
+    invalidCount: parsed.rows.length - validCount,
+  }
+}
+
+export async function confirmImportAction(
+  _prevState: ImportState,
+  formData: FormData,
+): Promise<ImportState> {
+  const result = await getImportContext(formData)
+  if (!result.ok) return result.state
+  const { context } = result
+
+  const raw = formValue(formData, 'rows')
+  if (!raw) return { phase: 'error', error: 'invalid' }
+
+  let payload: unknown
+  try {
+    payload = JSON.parse(raw)
+  } catch {
+    return { phase: 'error', error: 'invalid' }
+  }
+  if (!Array.isArray(payload)) return { phase: 'error', error: 'invalid' }
+
+  const { valid, invalid } = validateImportRows(payload)
+
+  let importResults: ImportRowResult[]
+  try {
+    importResults = await importStudents(
+      context.userId,
+      context.schoolId,
+      valid,
+    )
+  } catch (error) {
+    return { phase: 'error', error: errorState(error)?.error ?? 'error' }
+  }
+
+  const results: ImportRowResult[] = [
+    ...invalid.map((item) => ({
+      index: item.index,
+      ok: false,
+      error: item.error,
+    })),
+    ...importResults,
+  ].sort((a, b) => a.index - b.index)
+
+  const importedCount = results.filter((entry) => entry.ok).length
+
+  revalidatePath(
+    `/${context.locale}/schools/${context.schoolId}/import`,
+  )
+
+  return {
+    phase: 'results',
+    results,
+    importedCount,
+    failedCount: results.length - importedCount,
   }
 }
