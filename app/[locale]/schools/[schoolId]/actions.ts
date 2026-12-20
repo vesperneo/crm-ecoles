@@ -38,6 +38,8 @@ import {
 } from '@/lib/server/timetable'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { addGuardian, createStudent } from '@/lib/server/students'
+import { inviteMember, removeMember } from '@/lib/server/invite'
+import type { Role } from '@/lib/roles'
 
 const KNOWN_ERRORS = new Set([
   'invalid',
@@ -60,7 +62,16 @@ const KNOWN_ERRORS = new Set([
   'entry_not_found',
   'invalid_teacher',
   'assignment_not_found',
+  'member_not_found',
+  'last_direction',
 ])
+
+const STAFF_ROLES = [
+  'direction',
+  'secretariat',
+  'comptable',
+  'enseignant',
+] as const
 
 type ActionContext = {
   locale: 'fr' | 'ar'
@@ -343,6 +354,50 @@ export async function removeTeacherAction(
     if (error) throw error
     revalidateSection(ctx, 'classes')
     return { ok: 'teacherRemoved' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function inviteMemberAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const email = formValue(formData, 'email').trim().toLowerCase()
+    const role = formValue(formData, 'role')
+    const allowed: readonly string[] = STAFF_ROLES
+    if (!email || !allowed.includes(role)) {
+      return { error: 'invalid' }
+    }
+    await inviteMember(ctx.userId, ctx.schoolId, email, role as Role)
+    revalidateSection(ctx, 'staff')
+    return { ok: 'memberInvited' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function removeMemberAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    await removeMember(
+      ctx.userId,
+      ctx.schoolId,
+      formValue(formData, 'membershipId'),
+    )
+    revalidateSection(ctx, 'staff')
+    return { ok: 'memberRemoved' }
   } catch (error) {
     return errorState(error)
   }

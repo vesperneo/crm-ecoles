@@ -90,7 +90,8 @@
       "invoices": "الفواتير",
       "payments": "المدفوعات",
       "import": "الاستيراد",
-      "settings": "الإعدادات"
+      "settings": "الإعدادات",
+      "staff": "الموظفون"
     },
     "select": "اختر…",
     "methods": {
@@ -121,6 +122,8 @@
       "entry_not_found": "الشغور غير موجود.",
       "invalid_teacher": "المستخدم ليس أستاذاً في هذه المدرسة.",
       "assignment_not_found": "الإسناد غير موجود.",
+      "member_not_found": "العضو غير موجود.",
+      "last_direction": "لا يمكن عزل آخر حساب إدارة.",
       "invalid_headers": "عناوين CSV غير صالحة. الأعمدة المطلوبة: last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "الملف كبير جدًا: 200 سطر كحد أقصى و 1 ميغا بايت.",
       "empty_file": "الملف فارغ.",
@@ -150,7 +153,9 @@
       "timetableAdded": "تمت إضافة الشغور.",
       "timetableDeleted": "تم حذف الشغور.",
       "teacherAssigned": "تم إسناد الأستاذ إلى القسم.",
-      "teacherRemoved": "تمت إزالة الإسناد."
+      "teacherRemoved": "تمت إزالة الإسناد.",
+      "memberInvited": "تم إرسال الدعوة.",
+      "memberRemoved": "تم عزل العضو."
     },
     "students": {
       "title": "التلاميذ",
@@ -542,6 +547,23 @@
         "submit": "تحميل الشعار",
         "pending": "جارٍ التحميل…",
         "noLogo": "لا يوجد شعار حاليًا."
+      }
+    },
+    "staff": {
+      "title": "الموظفون",
+      "subtitle": "ادعُ الأعضاء وأدر طاقم المدرسة.",
+      "list": {
+        "title": "الأعضاء",
+        "empty": "لا يوجد أعضاء حاليًا.",
+        "revoke": "عزل",
+        "revokePending": "جارٍ العزل…"
+      },
+      "invite": {
+        "title": "دعوة عضو",
+        "email": "البريد الإلكتروني",
+        "role": "الدور",
+        "submit": "دعوة",
+        "pending": "جارٍ الدعوة…"
       }
     }
   }

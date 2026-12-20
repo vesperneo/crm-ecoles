@@ -20,6 +20,7 @@ type Section =
   | 'invoices'
   | 'payments'
   | 'import'
+  | 'staff'
   | 'settings'
 
 export async function SchoolShell({
@@ -123,11 +124,18 @@ export async function SchoolShell({
   }
 
   if (isDirection) {
-    nav.push({
-      key: 'settings',
-      href: `/${locale}/schools/${schoolId}/settings`,
-      label: t.nav.settings,
-    })
+    nav.push(
+      {
+        key: 'staff',
+        href: `/${locale}/schools/${schoolId}/staff`,
+        label: t.nav.staff,
+      },
+      {
+        key: 'settings',
+        href: `/${locale}/schools/${schoolId}/settings`,
+        label: t.nav.settings,
+      },
+    )
   }
 
   return (

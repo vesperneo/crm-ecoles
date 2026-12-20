@@ -90,7 +90,8 @@
       "invoices": "Factures",
       "payments": "Paiements",
       "import": "Import",
-      "settings": "Réglages"
+      "settings": "Réglages",
+      "staff": "Personnel"
     },
     "select": "Sélectionner…",
     "methods": {
@@ -121,6 +122,8 @@
       "entry_not_found": "Créneau introuvable.",
       "invalid_teacher": "L'utilisateur n'est pas enseignant dans cette école.",
       "assignment_not_found": "Affectation introuvable.",
+      "member_not_found": "Membre introuvable.",
+      "last_direction": "Le dernier compte direction ne peut pas être révoqué.",
       "invalid_headers": "En-têtes CSV invalides. Colonnes attendues : last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "Fichier trop volumineux : 200 lignes et 1 Mo maximum.",
       "empty_file": "Fichier vide.",
@@ -150,7 +153,9 @@
       "timetableAdded": "Créneau ajouté.",
       "timetableDeleted": "Créneau supprimé.",
       "teacherAssigned": "Enseignant affecté à la classe.",
-      "teacherRemoved": "Affectation retirée."
+      "teacherRemoved": "Affectation retirée.",
+      "memberInvited": "Invitation envoyée.",
+      "memberRemoved": "Membre révoqué."
     },
     "students": {
       "title": "Élèves",
@@ -542,6 +547,23 @@
         "submit": "Téléverser le logo",
         "pending": "Téléversement…",
         "noLogo": "Aucun logo pour le moment."
+      }
+    },
+    "staff": {
+      "title": "Personnel",
+      "subtitle": "Invitez et gérez les membres du personnel de l'école.",
+      "list": {
+        "title": "Membres",
+        "empty": "Aucun membre pour le moment.",
+        "revoke": "Révoquer",
+        "revokePending": "Révocation…"
+      },
+      "invite": {
+        "title": "Inviter un membre",
+        "email": "Adresse e-mail",
+        "role": "Rôle",
+        "submit": "Inviter",
+        "pending": "Invitation…"
       }
     }
   }

@@ -23,3 +23,32 @@ export async function inviteMember(
 
   return { userId }
 }
+
+export async function removeMember(
+  callerId: string,
+  schoolId: string,
+  membershipId: string,
+): Promise<void> {
+  await assertActiveSchoolStaff(callerId, schoolId, ['direction'])
+
+  const admin = getAdmin()
+  const { data: existing, error: selectError } = await admin
+    .from('memberships')
+    .select('id')
+    .eq('id', membershipId)
+    .eq('school_id', schoolId)
+    .maybeSingle()
+  if (selectError) throw selectError
+  if (!existing) throw new Error('member_not_found')
+
+  const { error } = await admin
+    .from('memberships')
+    .delete()
+    .eq('id', membershipId)
+    .eq('school_id', schoolId)
+  if (error) {
+    const message = error.message ?? ''
+    if (message.includes('last_direction')) throw new Error('last_direction')
+    throw error
+  }
+}
