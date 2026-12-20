@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CRM Écoles
 
-## Getting Started
+SaaS multi-écoles (Maroc) : admissions, scolarité (élèves, classes, absences, notes, bulletins), facturation. Interface FR/AR (RTL), une instance par école, isolation par Row Level Security.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router, Cache Components, Server Actions), TypeScript, Tailwind CSS 4
+- Supabase : PostgreSQL (RLS), Auth, Storage
+- Vitest — tests d'intégration contre un projet Supabase (`.env.test`)
+
+## Variables d'environnement
+
+`.env.local` (application, ignoré par git) :
+
+| Variable | Rôle |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase (navigateur + SSR) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clé publishable (navigateur + SSR) |
+| `SUPABASE_URL` | URL côté serveur (mêmes projet) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clé service — **serveur uniquement**, jamais au navigateur |
+
+Les deux dernières sont requises par les fonctions serveur (`lib/server/admin.ts`) : sans elles, les actions serveur et le détail des bulletins échouent avec « Configuration Supabase serveur manquante ».
+
+`.env.test` (tests) : `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ACCESS_TOKEN` (API Management, utilisée par `scripts/apply-migration.mjs`).
+
+## Commandes
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev        # développement
+npm run build      # build de production
+npm run lint       # eslint
+npx tsc --noEmit   # typecheck
+npm test           # vitest run (fichiers séquentiels — voir ci-dessous)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Les tests tournent en séquentiel (`vitest.config.ts`) : la suite crée ~80 utilisateurs d'auth par run ; en parallèle, le projet Supabase hébergé atteint son rate limit d'auth.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Migrations
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Les migrations SQL vivent dans `supabase/migrations/` (incrémentales, jamais de reset destructif). Le projet Supabase étant hébergé sans mot de passe DB disponible, `supabase db push` ne sert pas ; appliquer une migration via l'API Management :
 
-## Learn More
+```bash
+node scripts/apply-migration.mjs supabase/migrations/000X_nom.sql
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Sécurité
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- RLS activée sur toutes les tables, refus par défaut ; toute table portée par une école a `school_id uuid not null`.
+- Un parent ne voit que ses propres enfants ; un élève (collège) que les siennes ; une école ne voit jamais les données d'une autre.
+- `service_role` strictement côté serveur ; aucun PAN/CVV ; paiements en décimal.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Planification
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `docs/superpowers/specs/` — document de conception.
+- `docs/superpowers/plans/` — plans par lot (TDD : test rouge → migration → lib → vert → commit).
+- Avancement : lot 1 (socle, rôles, sécurité) ✓ · lot 2 (élèves, familles, classes, admissions + web) ✓ · lot 3a (absences, notes, devoirs, bulletins + web) ✓ · lot 3b (application Flutter — SDK à installer) · lot 4 (frais, reçus, abonnements, import Excel).
