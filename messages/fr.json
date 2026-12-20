@@ -119,6 +119,8 @@
       "payment_not_found": "Paiement introuvable.",
       "already_voided": "Ce paiement est déjà annulé.",
       "entry_not_found": "Créneau introuvable.",
+      "invalid_teacher": "L'utilisateur n'est pas enseignant dans cette école.",
+      "assignment_not_found": "Affectation introuvable.",
       "invalid_headers": "En-têtes CSV invalides. Colonnes attendues : last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "Fichier trop volumineux : 200 lignes et 1 Mo maximum.",
       "empty_file": "Fichier vide.",
@@ -146,7 +148,9 @@
       "paymentVoided": "Paiement annulé.",
       "invoiceUpdated": "Facture mise à jour.",
       "timetableAdded": "Créneau ajouté.",
-      "timetableDeleted": "Créneau supprimé."
+      "timetableDeleted": "Créneau supprimé.",
+      "teacherAssigned": "Enseignant affecté à la classe.",
+      "teacherRemoved": "Affectation retirée."
     },
     "students": {
       "title": "Élèves",
@@ -229,6 +233,20 @@
           "class": "Classe",
           "submit": "Inscrire",
           "pending": "Inscription…"
+        }
+      },
+      "assignments": {
+        "title": "Enseignants des classes",
+        "empty": "Aucun enseignant affecté.",
+        "remove": "Retirer",
+        "removePending": "Retrait…",
+        "create": {
+          "title": "Affecter un enseignant",
+          "class": "Classe",
+          "teacher": "Enseignant",
+          "subject": "Matière (optionnel)",
+          "submit": "Affecter",
+          "pending": "Affectation…"
         }
       }
     },

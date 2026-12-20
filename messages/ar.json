@@ -119,6 +119,8 @@
       "payment_not_found": "الدفع غير موجود.",
       "already_voided": "هذا الدفع ملغى بالفعل.",
       "entry_not_found": "الشغور غير موجود.",
+      "invalid_teacher": "المستخدم ليس أستاذاً في هذه المدرسة.",
+      "assignment_not_found": "الإسناد غير موجود.",
       "invalid_headers": "عناوين CSV غير صالحة. الأعمدة المطلوبة: last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "الملف كبير جدًا: 200 سطر كحد أقصى و 1 ميغا بايت.",
       "empty_file": "الملف فارغ.",
@@ -146,7 +148,9 @@
       "paymentVoided": "تم إلغاء الدفع.",
       "invoiceUpdated": "تم تحديث الفاتورة.",
       "timetableAdded": "تمت إضافة الشغور.",
-      "timetableDeleted": "تم حذف الشغور."
+      "timetableDeleted": "تم حذف الشغور.",
+      "teacherAssigned": "تم إسناد الأستاذ إلى القسم.",
+      "teacherRemoved": "تمت إزالة الإسناد."
     },
     "students": {
       "title": "التلاميذ",
@@ -229,6 +233,20 @@
           "class": "القسم",
           "submit": "تسجيل",
           "pending": "جارٍ التسجيل…"
+        }
+      },
+      "assignments": {
+        "title": "أساتذة الأقسام",
+        "empty": "لا يوجد أستاذ مُسند.",
+        "remove": "إزالة",
+        "removePending": "جارٍ الإزالة…",
+        "create": {
+          "title": "إسناد أستاذ",
+          "class": "القسم",
+          "teacher": "الأستاذ",
+          "subject": "المادة (اختياري)",
+          "submit": "إسناد",
+          "pending": "جارٍ الإسناد…"
         }
       }
     },

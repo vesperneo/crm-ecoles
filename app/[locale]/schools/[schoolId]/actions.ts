@@ -58,6 +58,8 @@ const KNOWN_ERRORS = new Set([
   'payment_not_found',
   'already_voided',
   'entry_not_found',
+  'invalid_teacher',
+  'assignment_not_found',
 ])
 
 type ActionContext = {
@@ -281,6 +283,66 @@ export async function enrollStudentAction(
     if (error) throw error
     revalidateSection(ctx, 'classes')
     return { ok: 'enrolled' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function assignTeacherAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  const denied = await ensureStaff(ctx)
+  if (denied) return denied
+
+  try {
+    const classId = formValue(formData, 'classId')
+    const teacherUserId = formValue(formData, 'teacherUserId')
+    const subject = formValue(formData, 'subject').trim() || null
+
+    const yearId = await classYearId(ctx, classId)
+    if (!yearId) return { error: 'invalid' }
+
+    const { error } = await ctx.supabase.from('class_teachers').insert({
+      school_id: ctx.schoolId,
+      class_id: classId,
+      academic_year_id: yearId,
+      teacher_user_id: teacherUserId,
+      subject,
+    })
+    if (error) throw error
+    revalidateSection(ctx, 'classes')
+    return { ok: 'teacherAssigned' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function removeTeacherAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  const denied = await ensureStaff(ctx)
+  if (denied) return denied
+
+  try {
+    const assignmentId = formValue(formData, 'assignmentId')
+    const { error } = await ctx.supabase
+      .from('class_teachers')
+      .delete()
+      .eq('id', assignmentId)
+      .eq('school_id', ctx.schoolId)
+    if (error) throw error
+    revalidateSection(ctx, 'classes')
+    return { ok: 'teacherRemoved' }
   } catch (error) {
     return errorState(error)
   }

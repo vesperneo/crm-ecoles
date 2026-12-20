@@ -4,6 +4,7 @@ import {
   LEVELS_BY_CYCLE,
   type EducationCycle,
 } from '@/lib/levels'
+import { getUserEmails } from '@/lib/server/admin'
 import { pickEmbedded, type Locale } from '@/lib/schools'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { cardClass, inputClass, labelClass } from '@/lib/ui'
@@ -11,9 +12,11 @@ import ar from '@/messages/ar.json'
 import fr from '@/messages/fr.json'
 import { ActionForm } from '../action-form'
 import {
+  assignTeacherAction,
   createClassAction,
   createYearAction,
   enrollStudentAction,
+  removeTeacherAction,
 } from '../actions'
 import { SchoolShell } from '../school-shell'
 
@@ -54,6 +57,14 @@ type EnrollmentRow = {
 }
 
 type StudentOption = { id: string; first_name: string; last_name: string }
+
+type AssignmentRow = {
+  id: string
+  class_id: string
+  teacher_user_id: string
+  subject: string | null
+  classes: { name: string } | { name: string }[] | null
+}
 
 function periodLabel(startsOn: string | null, endsOn: string | null): string {
   if (!startsOn && !endsOn) return '—'
@@ -108,10 +119,37 @@ export default async function ClassesPage({
     .order('first_name')
   if (studentError) throw studentError
 
+  const { data: assignmentData, error: assignmentError } = await supabase
+    .from('class_teachers')
+    .select('id, class_id, teacher_user_id, subject, classes(name)')
+    .eq('school_id', schoolId)
+    .order('created_at')
+  if (assignmentError) throw assignmentError
+
+  const { data: teacherData, error: teacherError } = await supabase
+    .from('memberships')
+    .select('user_id')
+    .eq('school_id', schoolId)
+    .eq('role', 'enseignant')
+  if (teacherError) throw teacherError
+
   const years = (yearData ?? []) as unknown as YearRow[]
   const classes = (classData ?? []) as unknown as ClassRow[]
   const enrollments = (enrollmentData ?? []) as unknown as EnrollmentRow[]
   const studentOptions = (studentData ?? []) as unknown as StudentOption[]
+  const assignments = (assignmentData ?? []) as unknown as AssignmentRow[]
+  const teacherUserIds = (teacherData ?? []).map(
+    (row) => (row as { user_id: string }).user_id,
+  )
+
+  const teacherEmails = await getUserEmails(
+    Array.from(
+      new Set([
+        ...assignments.map((assignment) => assignment.teacher_user_id),
+        ...teacherUserIds,
+      ]),
+    ),
+  )
 
   return (
     <SchoolShell locale={locale} schoolId={schoolId} active="classes">
@@ -450,6 +488,139 @@ export default async function ClassesPage({
                       )
                     })}
                   </select>
+                </div>
+              </ActionForm>
+            </section>
+          ) : null}
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className={cardClass}>
+            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              {t.classes.assignments.title}
+            </h3>
+            {assignments.length === 0 ? (
+              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+                {t.classes.assignments.empty}
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+                {assignments.map((assignment) => {
+                  const item = pickEmbedded(assignment.classes)
+                  const teacher =
+                    teacherEmails.get(assignment.teacher_user_id) ??
+                    assignment.teacher_user_id
+                  return (
+                    <li
+                      key={assignment.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
+                    >
+                      <span className="text-sm text-zinc-800 dark:text-zinc-200">
+                        {item?.name ?? '—'}
+                        {assignment.subject ? ` · ${assignment.subject}` : ''}
+                        {' — '}
+                        {teacher}
+                      </span>
+                      <div className="w-36 shrink-0">
+                        <ActionForm
+                          action={removeTeacherAction}
+                          submitLabel={t.classes.assignments.remove}
+                          pendingLabel={t.classes.assignments.removePending}
+                          errorMessages={t.errors}
+                          successMessages={t.success}
+                        >
+                          <input type="hidden" name="locale" value={locale} />
+                          <input
+                            type="hidden"
+                            name="schoolId"
+                            value={schoolId}
+                          />
+                          <input
+                            type="hidden"
+                            name="assignmentId"
+                            value={assignment.id}
+                          />
+                        </ActionForm>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+
+          {classes.length > 0 && teacherUserIds.length > 0 ? (
+            <section className={cardClass}>
+              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+                {t.classes.assignments.create.title}
+              </h3>
+              <ActionForm
+                action={assignTeacherAction}
+                submitLabel={t.classes.assignments.create.submit}
+                pendingLabel={t.classes.assignments.create.pending}
+                errorMessages={t.errors}
+                successMessages={t.success}
+              >
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="schoolId" value={schoolId} />
+
+                <div className="space-y-2">
+                  <label htmlFor="assign-class" className={labelClass}>
+                    {t.classes.assignments.create.class}
+                  </label>
+                  <select
+                    id="assign-class"
+                    name="classId"
+                    required
+                    defaultValue=""
+                    className={inputClass}
+                  >
+                    <option value="" disabled>
+                      {t.select}
+                    </option>
+                    {classes.map((item) => {
+                      const year = pickEmbedded(item.academic_years)
+                      return (
+                        <option key={item.id} value={item.id}>
+                          {item.name} — {t.cycles[item.cycle]} {item.level}
+                          {year ? ` (${year.label})` : ''}
+                        </option>
+                      )
+                    })}
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="assign-teacher" className={labelClass}>
+                    {t.classes.assignments.create.teacher}
+                  </label>
+                  <select
+                    id="assign-teacher"
+                    name="teacherUserId"
+                    required
+                    defaultValue=""
+                    className={inputClass}
+                  >
+                    <option value="" disabled>
+                      {t.select}
+                    </option>
+                    {teacherUserIds.map((id) => (
+                      <option key={id} value={id}>
+                        {teacherEmails.get(id) ?? id}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="assign-subject" className={labelClass}>
+                    {t.classes.assignments.create.subject}
+                  </label>
+                  <input
+                    id="assign-subject"
+                    name="subject"
+                    className={inputClass}
+                  />
                 </div>
               </ActionForm>
             </section>

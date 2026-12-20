@@ -55,6 +55,34 @@ export async function getOrInviteUser(email: string): Promise<string> {
   return userId
 }
 
+export async function getUserEmails(
+  userIds: string[],
+): Promise<Map<string, string>> {
+  const wanted = new Set(userIds)
+  const emails = new Map<string, string>()
+  if (wanted.size === 0) return emails
+
+  const admin = getAdmin()
+  let page: number | null = 1
+  while (page) {
+    const { data, error } = await admin.auth.admin.listUsers({
+      page,
+      perPage: 1000,
+    })
+    if (error) throw error
+
+    for (const user of data.users) {
+      if (user.email && wanted.has(user.id)) {
+        emails.set(user.id, user.email)
+      }
+      if (emails.size === wanted.size) return emails
+    }
+    page = data.nextPage ?? null
+  }
+
+  return emails
+}
+
 export async function assertStudentInSchool(
   schoolId: string,
   studentId: string,
