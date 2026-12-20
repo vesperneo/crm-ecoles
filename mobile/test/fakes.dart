@@ -199,6 +199,7 @@ class FakeTeacherRepository implements TeacherRepository {
   List<EnrolledStudent> students = [];
   List<ClassGradeRow> grades = [];
   List<HomeworkRow> homework = [];
+  List<TimetableSlot> timetable = [];
   Object? error;
 
   final List<Map<String, String>> attendanceCalls = [];
@@ -288,5 +289,14 @@ class FakeTeacherRepository implements TeacherRepository {
   ) async {
     if (error != null) throw error!;
     return homework;
+  }
+
+  @override
+  Future<List<TimetableSlot>> listClassTimetable(
+    String schoolId,
+    String classId,
+  ) async {
+    if (error != null) throw error!;
+    return timetable;
   }
 }

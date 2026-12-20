@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/student_progress_repository.dart' show HomeworkRow, formatNote;
+import '../data/student_progress_repository.dart'
+    show HomeworkRow, TimetableSlot, formatNote;
 import '../data/teacher_repository.dart';
 import '../l10n/strings.dart';
 import '../state/language_controller.dart';
@@ -50,6 +51,10 @@ class _TeacherClassScreenState extends State<TeacherClassScreen> {
   List<HomeworkRow>? _homework;
   bool _homeworkFailed = false;
 
+  // Timetable tab
+  List<TimetableSlot>? _timetable;
+  bool _timetableFailed = false;
+
   TeacherRepository get _repository => context.read<TeacherRepository>();
 
   String get _schoolId =>
@@ -81,6 +86,8 @@ class _TeacherClassScreenState extends State<TeacherClassScreen> {
       _gradesFailed = false;
       _homework = null;
       _homeworkFailed = false;
+      _timetable = null;
+      _timetableFailed = false;
     });
 
     final schoolId = _schoolId;
@@ -105,6 +112,13 @@ class _TeacherClassScreenState extends State<TeacherClassScreen> {
       if (mounted) setState(() => _homework = homework);
     } catch (_) {
       if (mounted) setState(() => _homeworkFailed = true);
+    }
+
+    try {
+      final timetable = await _repository.listClassTimetable(schoolId, classId);
+      if (mounted) setState(() => _timetable = timetable);
+    } catch (_) {
+      if (mounted) setState(() => _timetableFailed = true);
     }
   }
 
@@ -537,6 +551,7 @@ class _TeacherClassScreenState extends State<TeacherClassScreen> {
       strings.t(Str.absencesTitle),
       strings.t(Str.gradesTitle),
       strings.t(Str.homeworkTitle),
+      strings.t(Str.timetableTitle),
     ];
 
     return Scaffold(
@@ -578,9 +593,64 @@ class _TeacherClassScreenState extends State<TeacherClassScreen> {
         return _absencesTab(strings);
       case 1:
         return _gradesTab(strings);
-      default:
+      case 2:
         return _homeworkTab(strings);
+      default:
+        return _timetableTab(strings);
     }
+  }
+
+  // ------------------------------------------------------------- timetable
+
+  Widget _timetableTab(Strings strings) {
+    if (_timetableFailed) {
+      return _ErrorBody(strings: strings, onRetry: _loadAll);
+    }
+    final slots = _timetable;
+    if (slots == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (slots.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            strings.t(Str.timetableNoEntries),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    final byDay = <int, List<TimetableSlot>>{};
+    for (final slot in slots) {
+      byDay.putIfAbsent(slot.dayOfWeek, () => []).add(slot);
+    }
+    final days = byDay.keys.toList()..sort();
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        for (final day in days) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Text(
+              strings.dayLabel(day),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          for (final slot in byDay[day]!)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                '${strings.t(Str.timetablePeriod)} ${slot.period} — '
+                '${slot.subject}',
+              ),
+              subtitle: slot.room == null ? null : Text(slot.room!),
+            ),
+        ],
+      ],
+    );
   }
 }
 

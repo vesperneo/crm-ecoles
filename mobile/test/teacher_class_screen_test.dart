@@ -1,5 +1,5 @@
 import 'package:crm_ecoles_mobile/data/student_progress_repository.dart'
-    show HomeworkRow;
+    show HomeworkRow, TimetableSlot;
 import 'package:crm_ecoles_mobile/data/teacher_repository.dart';
 import 'package:crm_ecoles_mobile/screens/date_field.dart';
 import 'package:crm_ecoles_mobile/screens/teacher_class_screen.dart';
@@ -11,12 +11,17 @@ import 'package:provider/provider.dart';
 
 import 'fakes.dart';
 
-Future<FakeTeacherRepository> pumpTeacherClass(WidgetTester tester) async {
-  final repository = FakeTeacherRepository()
-    ..students = [
-      buildEnrolledStudent(id: 's1', firstName: 'Lina', lastName: 'Benali'),
-      buildEnrolledStudent(id: 's2', firstName: 'Adam', lastName: 'Benali'),
-    ];
+Future<FakeTeacherRepository> pumpTeacherClass(
+  WidgetTester tester, {
+  FakeTeacherRepository? repository,
+}) async {
+  final repo =
+      repository ??
+      FakeTeacherRepository()
+        ..students = [
+          buildEnrolledStudent(id: 's1', firstName: 'Lina', lastName: 'Benali'),
+          buildEnrolledStudent(id: 's2', firstName: 'Adam', lastName: 'Benali'),
+        ];
   final language = LanguageController();
   final selection = SchoolSelectionController()..select(buildSchool());
   addTearDown(language.dispose);
@@ -27,7 +32,7 @@ Future<FakeTeacherRepository> pumpTeacherClass(WidgetTester tester) async {
       providers: [
         ChangeNotifierProvider.value(value: language),
         ChangeNotifierProvider.value(value: selection),
-        Provider<TeacherRepository>.value(value: repository),
+        Provider<TeacherRepository>.value(value: repo),
       ],
       child: MaterialApp(
         home: Directionality(
@@ -38,7 +43,7 @@ Future<FakeTeacherRepository> pumpTeacherClass(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  return repository;
+  return repo;
 }
 
 Future<void> pickToday(WidgetTester tester) async {
@@ -268,6 +273,41 @@ void main() {
     expect(find.text('Dictée'), findsOneWidget);
     expect(find.textContaining('2026-10-10'), findsOneWidget);
     expect(find.text('Page 3'), findsOneWidget);
+  });
+
+  testWidgets('timetable tab groups slots by day', (tester) async {
+    final repository = FakeTeacherRepository()
+      ..students = [buildEnrolledStudent()]
+      ..timetable = [
+        const TimetableSlot(
+          dayOfWeek: 1,
+          period: 1,
+          subject: 'Mathématiques',
+          room: 'S12',
+        ),
+        const TimetableSlot(dayOfWeek: 1, period: 2, subject: 'Français'),
+        const TimetableSlot(dayOfWeek: 3, period: 1, subject: 'Arabe'),
+      ];
+    await pumpTeacherClass(tester, repository: repository);
+
+    await tester.tap(find.text('Emploi du temps'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lundi'), findsOneWidget);
+    expect(find.text('Mercredi'), findsOneWidget);
+    expect(find.text('Période 1 — Mathématiques'), findsOneWidget);
+    expect(find.text('S12'), findsOneWidget);
+    expect(find.text('Période 2 — Français'), findsOneWidget);
+    expect(find.text('Période 1 — Arabe'), findsOneWidget);
+  });
+
+  testWidgets('timetable tab shows empty message', (tester) async {
+    await pumpTeacherClass(tester);
+
+    await tester.tap(find.text('Emploi du temps'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aucun emploi du temps.'), findsOneWidget);
   });
 
   testWidgets('shows retry when students fail to load', (tester) async {

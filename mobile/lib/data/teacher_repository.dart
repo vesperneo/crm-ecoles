@@ -1,6 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'student_progress_repository.dart' show HomeworkRow;
+import 'student_progress_repository.dart' show HomeworkRow, TimetableSlot;
 
 class TeacherClassSummary {
   const TeacherClassSummary({
@@ -133,6 +133,13 @@ abstract class TeacherRepository {
   });
 
   Future<List<HomeworkRow>> listClassHomework(
+    String schoolId,
+    String classId,
+  );
+
+  /// Weekly timetable of the class. RLS-scoped: an assigned teacher only
+  /// reads entries of the classes they teach (lot 8b).
+  Future<List<TimetableSlot>> listClassTimetable(
     String schoolId,
     String classId,
   );
@@ -346,6 +353,31 @@ class SupabaseTeacherRepository implements TeacherRepository {
             title: (row['title'] as String?) ?? '',
             description: row['description'] as String?,
             dueDate: row['due_date'] as String?,
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<List<TimetableSlot>> listClassTimetable(
+    String schoolId,
+    String classId,
+  ) async {
+    final rows = await _client
+        .from('timetable_entries')
+        .select('day_of_week, period, subject, room')
+        .eq('school_id', schoolId)
+        .eq('class_id', classId)
+        .order('day_of_week')
+        .order('period');
+
+    return rows
+        .map(
+          (row) => TimetableSlot(
+            dayOfWeek: (row['day_of_week'] as num?)?.toInt() ?? 0,
+            period: (row['period'] as num?)?.toInt() ?? 0,
+            subject: (row['subject'] as String?) ?? '',
+            room: row['room'] as String?,
           ),
         )
         .toList();
