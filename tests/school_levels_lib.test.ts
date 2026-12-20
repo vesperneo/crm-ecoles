@@ -1,7 +1,10 @@
 import { beforeAll, expect, test } from 'vitest'
 import { validateStudentPayload } from '../lib/import'
 import { CYCLES, LEVELS_BY_CYCLE, cycleForLevel } from '../lib/levels'
-import { listSchoolLevels } from '../lib/server/school-levels'
+import {
+  cycleForLevelIn,
+  listSchoolLevels,
+} from '../lib/server/school-levels'
 import { admin, createSchool } from './helpers'
 
 let A: string
@@ -53,6 +56,18 @@ test('import : maternelle avec email refusé (pas de compte)', () => {
 test('listSchoolLevels : défaut si catalogue vide', async () => {
   const catalog = await listSchoolLevels(A, admin)
   expect(catalog).toEqual(LEVELS_BY_CYCLE)
+})
+
+test('cycleForLevelIn résout depuis un catalogue personnalisé', () => {
+  const catalog = {
+    maternelle: ['TPS', 'PS'],
+    primaire: ['CP', 'CE1'],
+    college: ['1AC'],
+  }
+  expect(cycleForLevelIn(catalog, 'CE1')).toBe('primaire')
+  expect(cycleForLevelIn(catalog, 'TPS')).toBe('maternelle')
+  expect(cycleForLevelIn(catalog, '1AC')).toBe('college')
+  expect(cycleForLevelIn(catalog, '1AP')).toBeNull()
 })
 
 test('listSchoolLevels : catalogue école personnalisé, inactifs exclus', async () => {

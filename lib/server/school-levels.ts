@@ -37,3 +37,19 @@ export async function listSchoolLevels(
   }
   return catalog
 }
+
+/**
+ * Resolves the cycle of a level within a school catalog (lot 10c-iii).
+ * Replaces the global `cycleForLevel` in creation actions so that school-
+ * specific (custom) levels resolve to their cycle. Returns `null` when the
+ * level is not in the catalog (e.g. deactivated or unknown).
+ */
+export function cycleForLevelIn(
+  catalog: SchoolLevelCatalog,
+  level: string,
+): EducationCycle | null {
+  for (const cycle of CYCLES) {
+    if (catalog[cycle].includes(level)) return cycle
+  }
+  return null
+}

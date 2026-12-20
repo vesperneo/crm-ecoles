@@ -11,12 +11,11 @@ import {
   type ImportState,
 } from '@/lib/import'
 import { importStudents } from '@/lib/server/import-students'
+import { CYCLES, LEVELS_BY_CYCLE, type EducationCycle } from '@/lib/levels'
 import {
-  CYCLES,
-  LEVELS_BY_CYCLE,
-  cycleForLevel,
-  type EducationCycle,
-} from '@/lib/levels'
+  cycleForLevelIn,
+  listSchoolLevels,
+} from '@/lib/server/school-levels'
 import { assertActiveSchoolStaff } from '@/lib/server/admin'
 import {
   recordAttendance,
@@ -167,7 +166,8 @@ export async function createStudentAction(
 
   try {
     const level = formValue(formData, 'level')
-    const cycle = cycleForLevel(level)
+    const catalog = await listSchoolLevels(ctx.schoolId, ctx.supabase)
+    const cycle = cycleForLevelIn(catalog, level)
     if (!cycle) return { error: 'invalid' }
 
     await createStudent(ctx.userId, ctx.schoolId, {
@@ -248,7 +248,8 @@ export async function createClassAction(
 
   try {
     const level = formValue(formData, 'level')
-    const cycle = cycleForLevel(level)
+    const catalog = await listSchoolLevels(ctx.schoolId, ctx.supabase)
+    const cycle = cycleForLevelIn(catalog, level)
     if (!cycle) return { error: 'invalid' }
 
     const { error } = await ctx.supabase.from('classes').insert({
@@ -566,7 +567,8 @@ export async function createLeadAction(
 
   try {
     const level = formValue(formData, 'level')
-    const desiredCycle = cycleForLevel(level)
+    const catalog = await listSchoolLevels(ctx.schoolId, ctx.supabase)
+    const desiredCycle = cycleForLevelIn(catalog, level)
     if (!desiredCycle) return { error: 'invalid' }
 
     const { error } = await ctx.supabase.from('leads').insert({
