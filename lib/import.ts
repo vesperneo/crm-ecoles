@@ -1,4 +1,4 @@
-import { LEVELS_BY_CYCLE, type EducationCycle } from './levels'
+import { CYCLES, LEVELS_BY_CYCLE, type EducationCycle } from './levels'
 
 export const IMPORT_COLUMNS = [
   'last_name',
@@ -81,7 +81,7 @@ function validateRawRow(
   const email = raw.email.trim().toLowerCase()
 
   if (!lastName || !firstName) return { error: 'invalid' }
-  if (cycle !== 'primaire' && cycle !== 'college') {
+  if (!(CYCLES as readonly string[]).includes(cycle)) {
     return { error: 'invalid' }
   }
   if (!LEVELS_BY_CYCLE[cycle as EducationCycle].includes(level)) {

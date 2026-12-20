@@ -39,7 +39,9 @@ function clean(value: string | null | undefined): string {
 }
 
 function parseCycle(value: string): EducationCycle {
-  if (value === 'primaire' || value === 'college') return value
+  if (value === 'maternelle' || value === 'primaire' || value === 'college') {
+    return value
+  }
   throw new Error('invalid')
 }
 
