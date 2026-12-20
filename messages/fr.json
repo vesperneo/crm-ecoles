@@ -82,6 +82,7 @@
       "students": "Élèves",
       "classes": "Classes",
       "levels": "Niveaux",
+      "maternelle": "Maternelle",
       "admissions": "Admissions",
       "attendance": "Absences",
       "grades": "Notes",
@@ -161,7 +162,11 @@
       "levelsInitialized": "Catalogue initialisé.",
       "levelAdded": "Niveau ajouté.",
       "levelUpdated": "Niveau mis à jour.",
-      "levelDeleted": "Niveau supprimé."
+      "levelDeleted": "Niveau supprimé.",
+      "competenciesInitialized": "Catalogue de compétences initialisé.",
+      "competencyAdded": "Compétence ajoutée.",
+      "competencyUpdated": "Compétence mise à jour.",
+      "competencyDeleted": "Compétence supprimée."
     },
     "students": {
       "title": "Élèves",
@@ -594,6 +599,32 @@
         "title": "Ajouter un niveau",
         "cycle": "Cycle",
         "label": "Libellé",
+        "submit": "Ajouter",
+        "pending": "Ajout…"
+      }
+    },
+    "maternelle": {
+      "title": "Maternelle",
+      "subtitle": "Catalogue des compétences et niveaux d'acquisition.",
+      "inactive": "inactif",
+      "activate": "Activer",
+      "deactivate": "Désactiver",
+      "updating": "Mise à jour…",
+      "delete": "Supprimer",
+      "deleting": "Suppression…",
+      "initialize": {
+        "title": "Compétences par défaut",
+        "hint": "Aucune compétence. Initialisez le catalogue par défaut, puis modifiez-le.",
+        "submit": "Initialiser le catalogue",
+        "pending": "Initialisation…"
+      },
+      "list": {
+        "title": "Compétences"
+      },
+      "add": {
+        "title": "Ajouter une compétence",
+        "domain": "Domaine",
+        "label": "Compétence",
         "submit": "Ajouter",
         "pending": "Ajout…"
       }

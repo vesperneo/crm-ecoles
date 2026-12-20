@@ -82,6 +82,7 @@
       "students": "التلاميذ",
       "classes": "الأقسام",
       "levels": "المستويات",
+      "maternelle": "التمدرس الأولي",
       "admissions": "القبول",
       "attendance": "الغيابات",
       "grades": "النقط",
@@ -161,7 +162,11 @@
       "levelsInitialized": "تمت تهيئة الكتالوج.",
       "levelAdded": "تمت إضافة المستوى.",
       "levelUpdated": "تم تحديث المستوى.",
-      "levelDeleted": "تم حذف المستوى."
+      "levelDeleted": "تم حذف المستوى.",
+      "competenciesInitialized": "تمت تهيئة كتالوج الكفاءات.",
+      "competencyAdded": "تمت إضافة الكفاءة.",
+      "competencyUpdated": "تم تحديث الكفاءة.",
+      "competencyDeleted": "تم حذف الكفاءة."
     },
     "students": {
       "title": "التلاميذ",
@@ -594,6 +599,32 @@
         "title": "إضافة مستوى",
         "cycle": "الطور",
         "label": "التسمية",
+        "submit": "إضافة",
+        "pending": "جارٍ الإضافة…"
+      }
+    },
+    "maternelle": {
+      "title": "التمدرس الأولي",
+      "subtitle": "كتالوج الكفاءات ومستويات الاستحواذ.",
+      "inactive": "غير نشط",
+      "activate": "تفعيل",
+      "deactivate": "تعطيل",
+      "updating": "جارٍ التحديث…",
+      "delete": "حذف",
+      "deleting": "جارٍ الحذف…",
+      "initialize": {
+        "title": "الكفاءات الافتراضية",
+        "hint": "لا توجد كفاءات مخصصة. هيّئ الكتالوج الافتراضي ثم عدّله.",
+        "submit": "تهيئة الكتالوج",
+        "pending": "جارٍ التهيئة…"
+      },
+      "list": {
+        "title": "الكفاءات"
+      },
+      "add": {
+        "title": "إضافة كفاءة",
+        "domain": "المجال",
+        "label": "الكفاءة",
         "submit": "إضافة",
         "pending": "جارٍ الإضافة…"
       }

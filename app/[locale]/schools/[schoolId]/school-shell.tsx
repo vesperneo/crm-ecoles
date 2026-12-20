@@ -12,6 +12,7 @@ type Section =
   | 'students'
   | 'classes'
   | 'levels'
+  | 'maternelle'
   | 'admissions'
   | 'attendance'
   | 'grades'
@@ -75,6 +76,11 @@ export async function SchoolShell({
         key: 'levels',
         href: `/${locale}/schools/${schoolId}/levels`,
         label: t.nav.levels,
+      },
+      {
+        key: 'maternelle',
+        href: `/${locale}/schools/${schoolId}/maternelle`,
+        label: t.nav.maternelle,
       },
       {
         key: 'admissions',

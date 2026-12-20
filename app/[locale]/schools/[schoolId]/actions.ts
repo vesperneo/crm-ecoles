@@ -12,6 +12,7 @@ import {
 } from '@/lib/import'
 import { importStudents } from '@/lib/server/import-students'
 import { CYCLES, LEVELS_BY_CYCLE, type EducationCycle } from '@/lib/levels'
+import { DEFAULT_MATERNELLE_COMPETENCIES } from '@/lib/maternelle'
 import {
   cycleForLevelIn,
   listSchoolLevels,
@@ -549,6 +550,141 @@ export async function deleteLevelAction(
     if (error) throw error
     revalidateSection(ctx, 'levels')
     return { ok: 'levelDeleted' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function initializeMaternelleCompetenciesAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  const denied = await ensureStaff(ctx)
+  if (denied) return denied
+
+  try {
+    const { count, error: countError } = await ctx.supabase
+      .from('maternelle_competencies')
+      .select('id', { count: 'exact', head: true })
+      .eq('school_id', ctx.schoolId)
+    if (countError) throw countError
+    if (count && count > 0) return { error: 'invalid' }
+
+    const rows = DEFAULT_MATERNELLE_COMPETENCIES.map((competency, index) => ({
+      school_id: ctx.schoolId,
+      domain: competency.domain,
+      label: competency.label,
+      position: index + 1,
+      is_active: true,
+    }))
+    const { error } = await ctx.supabase
+      .from('maternelle_competencies')
+      .insert(rows)
+    if (error) throw error
+    revalidateSection(ctx, 'maternelle')
+    return { ok: 'competenciesInitialized' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function addMaternelleCompetencyAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  const denied = await ensureStaff(ctx)
+  if (denied) return denied
+
+  try {
+    const domain = formValue(formData, 'domain').trim()
+    const label = formValue(formData, 'label').trim()
+    if (!domain || !label) return { error: 'invalid' }
+
+    const { data: existing, error: existingError } = await ctx.supabase
+      .from('maternelle_competencies')
+      .select('position')
+      .eq('school_id', ctx.schoolId)
+      .eq('domain', domain)
+    if (existingError) throw existingError
+    const position =
+      ((existing ?? []) as { position: number }[]).reduce(
+        (max, row) => Math.max(max, row.position),
+        0,
+      ) + 1
+
+    const { error } = await ctx.supabase
+      .from('maternelle_competencies')
+      .insert({
+        school_id: ctx.schoolId,
+        domain,
+        label,
+        position,
+        is_active: true,
+      })
+    if (error) throw error
+    revalidateSection(ctx, 'maternelle')
+    return { ok: 'competencyAdded' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function toggleMaternelleCompetencyAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  const denied = await ensureStaff(ctx)
+  if (denied) return denied
+
+  try {
+    const id = formValue(formData, 'competencyId')
+    const currentlyActive = formValue(formData, 'isActive') === 'true'
+    const { error } = await ctx.supabase
+      .from('maternelle_competencies')
+      .update({ is_active: !currentlyActive })
+      .eq('id', id)
+      .eq('school_id', ctx.schoolId)
+    if (error) throw error
+    revalidateSection(ctx, 'maternelle')
+    return { ok: 'competencyUpdated' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function deleteMaternelleCompetencyAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  const denied = await ensureStaff(ctx)
+  if (denied) return denied
+
+  try {
+    const id = formValue(formData, 'competencyId')
+    const { error } = await ctx.supabase
+      .from('maternelle_competencies')
+      .delete()
+      .eq('id', id)
+      .eq('school_id', ctx.schoolId)
+    if (error) throw error
+    revalidateSection(ctx, 'maternelle')
+    return { ok: 'competencyDeleted' }
   } catch (error) {
     return errorState(error)
   }
