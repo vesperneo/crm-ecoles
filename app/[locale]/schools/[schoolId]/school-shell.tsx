@@ -15,6 +15,7 @@ type Section =
   | 'attendance'
   | 'grades'
   | 'homework'
+  | 'timetable'
   | 'bulletins'
   | 'invoices'
   | 'payments'
@@ -87,6 +88,11 @@ export async function SchoolShell({
         key: 'homework',
         href: `/${locale}/schools/${schoolId}/homework`,
         label: t.nav.homework,
+      },
+      {
+        key: 'timetable',
+        href: `/${locale}/schools/${schoolId}/timetable`,
+        label: t.nav.timetable,
       },
       {
         key: 'bulletins',

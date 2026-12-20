@@ -85,6 +85,7 @@
       "attendance": "Absences",
       "grades": "Notes",
       "homework": "Devoirs",
+      "timetable": "Emploi du temps",
       "bulletins": "Bulletins",
       "invoices": "Factures",
       "payments": "Paiements",
@@ -117,6 +118,7 @@
       "invoice_not_found": "Facture introuvable.",
       "payment_not_found": "Paiement introuvable.",
       "already_voided": "Ce paiement est déjà annulé.",
+      "entry_not_found": "Créneau introuvable.",
       "invalid_headers": "En-têtes CSV invalides. Colonnes attendues : last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "Fichier trop volumineux : 200 lignes et 1 Mo maximum.",
       "empty_file": "Fichier vide.",
@@ -142,7 +144,9 @@
       "settingsSaved": "Réglages enregistrés.",
       "logoUploaded": "Logo mis à jour.",
       "paymentVoided": "Paiement annulé.",
-      "invoiceUpdated": "Facture mise à jour."
+      "invoiceUpdated": "Facture mise à jour.",
+      "timetableAdded": "Créneau ajouté.",
+      "timetableDeleted": "Créneau supprimé."
     },
     "students": {
       "title": "Élèves",
@@ -317,6 +321,35 @@
         "empty": "Aucun devoir.",
         "due": "Échéance",
         "noDue": "Pas d'échéance"
+      }
+    },
+    "timetable": {
+      "title": "Emploi du temps",
+      "subtitle": "Grille hebdomadaire par classe.",
+      "pickClass": "Choisissez une classe pour afficher son emploi du temps.",
+      "class": "Classe",
+      "view": "Afficher",
+      "add": {
+        "title": "Ajouter un créneau",
+        "day": "Jour",
+        "period": "Période",
+        "subject": "Matière",
+        "room": "Salle",
+        "submit": "Ajouter",
+        "pending": "Ajout…"
+      },
+      "days": {
+        "1": "Lundi",
+        "2": "Mardi",
+        "3": "Mercredi",
+        "4": "Jeudi",
+        "5": "Vendredi",
+        "6": "Samedi"
+      },
+      "entries": {
+        "title": "Créneaux",
+        "empty": "Aucun créneau pour le moment.",
+        "delete": "Supprimer"
       }
     },
     "bulletins": {

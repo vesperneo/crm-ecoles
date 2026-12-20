@@ -32,6 +32,10 @@ import {
   updateSchoolProfile,
   uploadSchoolLogo,
 } from '@/lib/server/school_settings'
+import {
+  addTimetableEntry,
+  removeTimetableEntry,
+} from '@/lib/server/timetable'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { addGuardian, createStudent } from '@/lib/server/students'
 
@@ -53,6 +57,7 @@ const KNOWN_ERRORS = new Set([
   'file_too_large',
   'payment_not_found',
   'already_voided',
+  'entry_not_found',
 ])
 
 type ActionContext = {
@@ -726,6 +731,59 @@ export async function updateInvoiceAction(
     })
     revalidateSection(ctx, 'invoices')
     return { ok: 'invoiceUpdated' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function addTimetableEntryAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const classId = formValue(formData, 'classId')
+    const academicYearId = formValue(formData, 'academicYearId')
+    const dayOfWeek = Number(formValue(formData, 'dayOfWeek'))
+    const period = Number(formValue(formData, 'period'))
+    const subject = formValue(formData, 'subject')
+    if (!classId || !academicYearId || !subject) {
+      return { error: 'invalid' }
+    }
+
+    await addTimetableEntry(ctx.userId, ctx.schoolId, {
+      classId,
+      academicYearId,
+      dayOfWeek,
+      period,
+      subject,
+      room: formValue(formData, 'room'),
+    })
+    revalidateSection(ctx, 'timetable')
+    return { ok: 'timetableAdded' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function removeTimetableEntryAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const entryId = formValue(formData, 'entryId')
+    if (!entryId) return { error: 'invalid' }
+
+    await removeTimetableEntry(ctx.userId, ctx.schoolId, entryId)
+    revalidateSection(ctx, 'timetable')
+    return { ok: 'timetableDeleted' }
   } catch (error) {
     return errorState(error)
   }

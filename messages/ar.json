@@ -85,6 +85,7 @@
       "attendance": "الغيابات",
       "grades": "النقط",
       "homework": "الواجبات",
+      "timetable": "الجدول الزمني",
       "bulletins": "كاشف النقط",
       "invoices": "الفواتير",
       "payments": "المدفوعات",
@@ -117,6 +118,7 @@
       "invoice_not_found": "الفاتورة غير موجودة.",
       "payment_not_found": "الدفع غير موجود.",
       "already_voided": "هذا الدفع ملغى بالفعل.",
+      "entry_not_found": "الشغور غير موجود.",
       "invalid_headers": "عناوين CSV غير صالحة. الأعمدة المطلوبة: last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "الملف كبير جدًا: 200 سطر كحد أقصى و 1 ميغا بايت.",
       "empty_file": "الملف فارغ.",
@@ -142,7 +144,9 @@
       "settingsSaved": "تم حفظ الإعدادات.",
       "logoUploaded": "تم تحديث الشعار.",
       "paymentVoided": "تم إلغاء الدفع.",
-      "invoiceUpdated": "تم تحديث الفاتورة."
+      "invoiceUpdated": "تم تحديث الفاتورة.",
+      "timetableAdded": "تمت إضافة الشغور.",
+      "timetableDeleted": "تم حذف الشغور."
     },
     "students": {
       "title": "التلاميذ",
@@ -317,6 +321,35 @@
         "empty": "لا توجد واجبات.",
         "due": "الأجل",
         "noDue": "بدون أجل"
+      }
+    },
+    "timetable": {
+      "title": "الجدول الزمني",
+      "subtitle": "الشبكة الأسبوعية لكل قسم.",
+      "pickClass": "اختاروا قسمًا لعرض جدولها الزمني.",
+      "class": "القسم",
+      "view": "عرض",
+      "add": {
+        "title": "إضافة شغور",
+        "day": "اليوم",
+        "period": "الفترة",
+        "subject": "المادة",
+        "room": "القاعة",
+        "submit": "إضافة",
+        "pending": "جارٍ الإضافة…"
+      },
+      "days": {
+        "1": "الاثنين",
+        "2": "الثلاثاء",
+        "3": "الأربعاء",
+        "4": "الخميس",
+        "5": "الجمعة",
+        "6": "السبت"
+      },
+      "entries": {
+        "title": "الشغور",
+        "empty": "لا توجد شغور حاليًا.",
+        "delete": "حذف"
       }
     },
     "bulletins": {
