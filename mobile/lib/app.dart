@@ -4,12 +4,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'data/auth_service.dart';
 import 'data/school_repository.dart';
+import 'data/student_progress_repository.dart';
 import 'l10n/strings.dart';
+import 'screens/children_screen.dart';
 import 'screens/config_missing_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/language_toggle_button.dart';
 import 'screens/login_screen.dart';
 import 'screens/school_picker_screen.dart';
+import 'screens/student_progress_screen.dart';
 import 'state/auth_controller.dart';
 import 'state/language_controller.dart';
 import 'state/school_selection_controller.dart';
@@ -33,6 +36,7 @@ class _CrmEcolesRootState extends State<CrmEcolesRoot> {
 
   AuthController? _auth;
   SchoolRepository? _schools;
+  StudentProgressRepository? _progress;
 
   @override
   void initState() {
@@ -41,6 +45,7 @@ class _CrmEcolesRootState extends State<CrmEcolesRoot> {
     if (client != null) {
       _auth = AuthController(SupabaseAuthService(client));
       _schools = SupabaseSchoolRepository(client);
+      _progress = SupabaseStudentProgressRepository(client);
     }
   }
 
@@ -59,6 +64,8 @@ class _CrmEcolesRootState extends State<CrmEcolesRoot> {
         ChangeNotifierProvider.value(value: _language),
         ChangeNotifierProvider.value(value: _selection),
         if (_auth != null) ChangeNotifierProvider.value(value: _auth!),
+        if (_progress != null)
+          Provider<StudentProgressRepository>.value(value: _progress!),
       ],
       child: Consumer<LanguageController>(
         builder: (context, language, _) {
@@ -171,6 +178,32 @@ class _SchoolGateState extends State<SchoolGate> {
     }
   }
 
+  Future<void> _openSelf(
+    BuildContext context,
+    String schoolId,
+    Strings strings,
+  ) async {
+    final session = widget.auth.session;
+    if (session == null) return;
+
+    final repository = context.read<StudentProgressRepository>();
+    final self = await repository.findSelf(schoolId, session.userId);
+    if (!context.mounted) return;
+
+    if (self == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(strings.t(Str.selfNotFound))),
+      );
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => StudentProgressScreen(student: self),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = widget.language.strings;
@@ -185,6 +218,12 @@ class _SchoolGateState extends State<SchoolGate> {
             language: widget.language,
             auth: widget.auth,
             onSwitchSchool: selection.clear,
+            onOpenChildren: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ChildrenScreen()),
+              );
+            },
+            onOpenSelf: () => _openSelf(context, selected.id, strings),
           );
         }
 

@@ -14,6 +14,8 @@ class HomeScreen extends StatelessWidget {
     required this.language,
     required this.auth,
     required this.onSwitchSchool,
+    this.onOpenChildren,
+    this.onOpenSelf,
   });
 
   final SchoolSummary school;
@@ -21,6 +23,8 @@ class HomeScreen extends StatelessWidget {
   final LanguageController language;
   final AuthController auth;
   final VoidCallback onSwitchSchool;
+  final VoidCallback? onOpenChildren;
+  final VoidCallback? onOpenSelf;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +33,7 @@ class HomeScreen extends StatelessWidget {
 
     final spaces = <Widget>[];
     if (roles.contains('enseignant')) {
+      // Teacher workspace lands with lot 3b task 4.
       spaces.add(_SpaceCard(
         icon: Icons.school_outlined,
         label: strings.t(Str.spaceTeacher),
@@ -38,12 +43,14 @@ class HomeScreen extends StatelessWidget {
       spaces.add(_SpaceCard(
         icon: Icons.family_restroom_outlined,
         label: strings.t(Str.spaceChildren),
+        onTap: onOpenChildren,
       ));
     }
     if (roles.contains('eleve')) {
       spaces.add(_SpaceCard(
         icon: Icons.menu_book_outlined,
         label: strings.t(Str.spaceSelf),
+        onTap: onOpenSelf,
       ));
     }
 
@@ -188,18 +195,22 @@ class _LogoFallback extends StatelessWidget {
 }
 
 class _SpaceCard extends StatelessWidget {
-  const _SpaceCard({required this.icon, required this.label});
+  const _SpaceCard({required this.icon, required this.label, this.onTap});
 
   final IconData icon;
   final String label;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    // Navigation to the actual workspaces lands with lots 3b tasks 3 and 4.
     return Card(
       child: ListTile(
         leading: Icon(icon),
         title: Text(label),
+        trailing: onTap == null
+            ? null
+            : const Icon(Icons.chevron_right),
+        onTap: onTap,
       ),
     );
   }

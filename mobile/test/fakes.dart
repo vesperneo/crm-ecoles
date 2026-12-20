@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:crm_ecoles_mobile/data/auth_service.dart';
 import 'package:crm_ecoles_mobile/data/school_repository.dart';
+import 'package:crm_ecoles_mobile/data/student_progress_repository.dart';
 
 class FakeAuthService implements AuthService {
   FakeAuthService({this._session});
@@ -73,4 +74,86 @@ SchoolSummary buildSchool({
     primaryColor: primaryColor,
     logoUrl: logoUrl,
   );
+}
+
+ChildSummary buildChild({
+  String id = 'child-1',
+  String firstName = 'Lina',
+  String lastName = 'Benali',
+  String level = '4AP',
+}) {
+  return ChildSummary(
+    id: id,
+    firstName: firstName,
+    lastName: lastName,
+    level: level,
+  );
+}
+
+class FakeStudentProgressRepository implements StudentProgressRepository {
+  List<ChildSummary> children = [];
+  ChildSummary? self;
+  List<AbsenceRow> absences = [];
+  List<GradeRow> grades = [];
+  List<HomeworkRow> homework = [];
+  String? yearId = 'year-1';
+  List<BulletinSubject> subjects = [];
+  BulletinAbsences absencesSummary =
+      const BulletinAbsences(total: 0, justified: 0);
+  Object? error;
+
+  @override
+  Future<List<ChildSummary>> listChildren(String schoolId) async {
+    if (error != null) throw error!;
+    return children;
+  }
+
+  @override
+  Future<ChildSummary?> findSelf(String schoolId, String userId) async {
+    if (error != null) throw error!;
+    return self;
+  }
+
+  @override
+  Future<List<AbsenceRow>> listAbsences(String studentId) async {
+    if (error != null) throw error!;
+    return absences;
+  }
+
+  @override
+  Future<List<GradeRow>> listGrades(String studentId) async {
+    if (error != null) throw error!;
+    return grades;
+  }
+
+  @override
+  Future<List<HomeworkRow>> listHomework(String schoolId) async {
+    if (error != null) throw error!;
+    return homework;
+  }
+
+  @override
+  Future<String?> currentYearId(String schoolId) async {
+    if (error != null) throw error!;
+    return yearId;
+  }
+
+  @override
+  Future<List<BulletinSubject>> bulletinSubjects(
+    String studentId,
+    String yearId,
+    int term,
+  ) async {
+    if (error != null) throw error!;
+    return subjects;
+  }
+
+  @override
+  Future<BulletinAbsences> bulletinAbsences(
+    String studentId,
+    String yearId,
+  ) async {
+    if (error != null) throw error!;
+    return absencesSummary;
+  }
 }
