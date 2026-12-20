@@ -33,15 +33,44 @@ export const anon: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 })
 
+const RATE_LIMIT_RETRY_DELAYS_MS = [5_000, 15_000, 30_000]
+
+function isRateLimitError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+  return message.toLowerCase().includes('rate limit')
+}
+
+async function retryOnRateLimit<T>(operation: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await operation()
+    } catch (error) {
+      if (
+        !isRateLimitError(error) ||
+        attempt >= RATE_LIMIT_RETRY_DELAYS_MS.length
+      ) {
+        throw error
+      }
+      await new Promise((resolve) =>
+        setTimeout(resolve, RATE_LIMIT_RETRY_DELAYS_MS[attempt]),
+      )
+    }
+  }
+}
+
 export async function createUser(
   email: string,
 ): Promise<{ id: string; email: string; client: SupabaseClient }> {
   const password = `Pw-${crypto.randomUUID()}`
 
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
+  const { data, error } = await retryOnRateLimit(async () => {
+    const result = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    })
+    if (result.error && isRateLimitError(result.error)) throw result.error
+    return result
   })
   if (error) throw error
   if (!data.user) throw new Error(`Utilisateur non créé : ${email}`)
@@ -49,10 +78,14 @@ export async function createUser(
   const client = createClient(supabaseUrl, supabaseAnonKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
-  const { error: signInError } = await client.auth.signInWithPassword({
-    email,
-    password,
-  })
+  const { error: signInError } = await retryOnRateLimit(() =>
+    client.auth.signInWithPassword({ email, password }).then((result) => {
+      if (result.error && isRateLimitError(result.error)) {
+        throw result.error
+      }
+      return result
+    }),
+  )
   if (signInError) throw signInError
 
   return { id: data.user.id, email: data.user.email ?? email, client }
