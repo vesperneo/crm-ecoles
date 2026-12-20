@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import type { Locale } from '@/lib/schools'
+import { listMySchools, type Locale } from '@/lib/schools'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { cardClass, inputClass, labelClass } from '@/lib/ui'
 import ar from '@/messages/ar.json'
 import fr from '@/messages/fr.json'
 import { ActionForm } from '../action-form'
-import { createInvoiceAction } from '../actions'
+import { createInvoiceAction, updateInvoiceAction } from '../actions'
 import { SchoolShell } from '../school-shell'
 
 const messages = { fr, ar }
@@ -35,6 +35,7 @@ type PaymentRow = {
   amount: number
   method: string
   paid_on: string
+  voided_at: string | null
 }
 
 export default async function InvoicesPage({
@@ -57,6 +58,14 @@ export default async function InvoicesPage({
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect(`/${locale}/login`)
+
+  const schools = await listMySchools(supabase)
+  const school = schools.find((item) => item.id === schoolId)
+  if (!school) notFound()
+  // Invoice editing is direction + comptable; secretariat reads only.
+  const canWriteAccounting = school.roles.some(
+    (role) => role === 'direction' || role === 'comptable',
+  )
 
   const { data: studentData, error: studentError } = await supabase
     .from('students')
@@ -99,7 +108,7 @@ export default async function InvoicesPage({
 
     const { data: paymentData, error: paymentError } = await supabase
       .from('payments')
-      .select('id, receipt_no, amount, method, paid_on')
+      .select('id, receipt_no, amount, method, paid_on, voided_at')
       .eq('school_id', schoolId)
       .eq('invoice_id', viewId)
       .order('receipt_no')
@@ -107,7 +116,10 @@ export default async function InvoicesPage({
 
     const invoice = detailData as unknown as InvoiceRow
     const payments = (paymentData ?? []) as unknown as PaymentRow[]
-    const paid = payments.reduce((total, payment) => total + payment.amount, 0)
+    // Voided payments no longer count toward the paid total.
+    const paid = payments
+      .filter((payment) => payment.voided_at == null)
+      .reduce((total, payment) => total + payment.amount, 0)
     detail = { invoice, payments, paid }
   }
 
@@ -215,7 +227,17 @@ export default async function InvoicesPage({
                   {detail.payments.map((payment) => (
                     <tr key={payment.id}>
                       <td className="py-2 text-zinc-800 dark:text-zinc-200">
-                        {payment.receipt_no}
+                        <Link
+                          href={`/${locale}/schools/${schoolId}/receipts/${payment.id}`}
+                          className="text-emerald-700 transition hover:text-emerald-800 dark:text-emerald-400"
+                        >
+                          {payment.receipt_no}
+                        </Link>
+                        {payment.voided_at != null ? (
+                          <span className="ms-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                            {t.payments.voidedBadge}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="py-2 text-zinc-800 dark:text-zinc-200">
                         {payment.paid_on}
@@ -231,6 +253,92 @@ export default async function InvoicesPage({
                 </tbody>
               </table>
             )}
+
+            {canWriteAccounting ? (
+              <div className="mt-6 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+                <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
+                  {t.invoices.edit.title}
+                </h4>
+                <div className="mt-3">
+                  <ActionForm
+                    action={updateInvoiceAction}
+                    submitLabel={t.invoices.edit.submit}
+                    pendingLabel={t.invoices.edit.pending}
+                    errorMessages={t.errors}
+                    successMessages={t.success}
+                  >
+                    <input
+                      type="hidden"
+                      name="locale"
+                      value={locale}
+                    />
+                    <input
+                      type="hidden"
+                      name="schoolId"
+                      value={schoolId}
+                    />
+                    <input
+                      type="hidden"
+                      name="invoiceId"
+                      value={detail.invoice.id}
+                    />
+
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="invoice-edit-label"
+                        className={labelClass}
+                      >
+                        {t.invoices.form.label}
+                      </label>
+                      <input
+                        id="invoice-edit-label"
+                        name="label"
+                        defaultValue={detail.invoice.label}
+                        required
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <label
+                          htmlFor="invoice-edit-amount"
+                          className={labelClass}
+                        >
+                          {t.invoices.form.amount}
+                        </label>
+                        <input
+                          id="invoice-edit-amount"
+                          name="amount"
+                          type="number"
+                          step="0.01"
+                          min="0.01"
+                          max="99999999.99"
+                          defaultValue={detail.invoice.amount}
+                          required
+                          className={inputClass}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label
+                          htmlFor="invoice-edit-due-date"
+                          className={labelClass}
+                        >
+                          {t.invoices.form.dueDate}
+                        </label>
+                        <input
+                          id="invoice-edit-due-date"
+                          name="dueDate"
+                          type="date"
+                          defaultValue={detail.invoice.due_date ?? ''}
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+                  </ActionForm>
+                </div>
+              </div>
+            ) : null}
           </section>
         ) : null}
 

@@ -115,6 +115,8 @@
       "bulletin_not_found": "كشف النقط غير موجود.",
       "no_entries": "حدِّد تلميذًا غائبًا واحدًا على الأقل.",
       "invoice_not_found": "الفاتورة غير موجودة.",
+      "payment_not_found": "الدفع غير موجود.",
+      "already_voided": "هذا الدفع ملغى بالفعل.",
       "invalid_headers": "عناوين CSV غير صالحة. الأعمدة المطلوبة: last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "الملف كبير جدًا: 200 سطر كحد أقصى و 1 ميغا بايت.",
       "empty_file": "الملف فارغ.",
@@ -138,7 +140,9 @@
       "invoiceCreated": "تم إنشاء الفاتورة.",
       "paymentRecorded": "تم تسجيل الدفع.",
       "settingsSaved": "تم حفظ الإعدادات.",
-      "logoUploaded": "تم تحديث الشعار."
+      "logoUploaded": "تم تحديث الشعار.",
+      "paymentVoided": "تم إلغاء الدفع.",
+      "invoiceUpdated": "تم تحديث الفاتورة."
     },
     "students": {
       "title": "التلاميذ",
@@ -365,6 +369,11 @@
         "submit": "إنشاء الفاتورة",
         "pending": "جارٍ الإنشاء…"
       },
+      "edit": {
+        "title": "تعديل الفاتورة",
+        "submit": "تحديث",
+        "pending": "جارٍ التحديث…"
+      },
       "list": {
         "empty": "لا توجد فواتير.",
         "details": "التفاصيل",
@@ -411,7 +420,27 @@
         "invoice": "الفاتورة",
         "method": "الوسيلة"
       },
-      "noUnpaidInvoice": "لا توجد فاتورة غير مسددة للتحصيل."
+      "noUnpaidInvoice": "لا توجد فاتورة غير مسددة للتحصيل.",
+      "void": "إلغاء الدفع",
+      "voidPending": "جارٍ الإلغاء…",
+      "voidReason": "السبب",
+      "voidedBadge": "ملغى",
+      "voidedOn": "أُلغي في",
+      "receiptLink": "الإيصال"
+    },
+    "receipt": {
+      "title": "الإيصال",
+      "receiptNo": "الإيصال رقم",
+      "date": "التاريخ",
+      "student": "التلميذ",
+      "amount": "المبلغ",
+      "method": "وسيلة الدفع",
+      "reference": "المرجع",
+      "invoice": "الفاتورة",
+      "voidedBanner": "الدفع ملغى",
+      "voidReason": "السبب",
+      "print": "طباعة",
+      "back": "رجوع"
     },
     "import": {
       "title": "استيراد Excel",

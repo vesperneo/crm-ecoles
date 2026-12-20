@@ -41,66 +41,82 @@ export async function SchoolShell({
 
   const schools = await listMySchools(supabase)
   const school = schools.find((item) => item.id === schoolId)
-  const canManage = school?.roles.some(
-    (role) => role === 'direction' || role === 'secretariat',
-  )
-  if (!school || !canManage) notFound()
+  if (!school) notFound()
 
-  const nav: { key: Section; href: string; label: string }[] = [
-    {
-      key: 'students',
-      href: `/${locale}/schools/${schoolId}/students`,
-      label: t.nav.students,
-    },
-    {
-      key: 'classes',
-      href: `/${locale}/schools/${schoolId}/classes`,
-      label: t.nav.classes,
-    },
-    {
-      key: 'admissions',
-      href: `/${locale}/schools/${schoolId}/admissions`,
-      label: t.nav.admissions,
-    },
-    {
-      key: 'attendance',
-      href: `/${locale}/schools/${schoolId}/attendance`,
-      label: t.nav.attendance,
-    },
-    {
-      key: 'grades',
-      href: `/${locale}/schools/${schoolId}/grades`,
-      label: t.nav.grades,
-    },
-    {
-      key: 'homework',
-      href: `/${locale}/schools/${schoolId}/homework`,
-      label: t.nav.homework,
-    },
-    {
-      key: 'bulletins',
-      href: `/${locale}/schools/${schoolId}/bulletins`,
-      label: t.nav.bulletins,
-    },
-    {
-      key: 'invoices',
-      href: `/${locale}/schools/${schoolId}/invoices`,
-      label: t.nav.invoices,
-    },
-    {
-      key: 'payments',
-      href: `/${locale}/schools/${schoolId}/payments`,
-      label: t.nav.payments,
-    },
-    {
-      key: 'import',
-      href: `/${locale}/schools/${schoolId}/import`,
-      label: t.nav.import,
-    },
-  ]
+  const roles = school.roles
+  const isDirection = roles.includes('direction')
+  const isSecretariat = roles.includes('secretariat')
+  const isComptable = roles.includes('comptable')
 
-  // School settings (branding) are direction-only.
-  if (school.roles.includes('direction')) {
+  // Academics: direction + secretariat. Accounting: + comptable.
+  // Settings (branding): direction only.
+  const canViewAcademics = isDirection || isSecretariat
+  const canViewAccounting = isDirection || isSecretariat || isComptable
+  if (!canViewAcademics && !canViewAccounting) notFound()
+
+  const nav: { key: Section; href: string; label: string }[] = []
+
+  if (canViewAcademics) {
+    nav.push(
+      {
+        key: 'students',
+        href: `/${locale}/schools/${schoolId}/students`,
+        label: t.nav.students,
+      },
+      {
+        key: 'classes',
+        href: `/${locale}/schools/${schoolId}/classes`,
+        label: t.nav.classes,
+      },
+      {
+        key: 'admissions',
+        href: `/${locale}/schools/${schoolId}/admissions`,
+        label: t.nav.admissions,
+      },
+      {
+        key: 'attendance',
+        href: `/${locale}/schools/${schoolId}/attendance`,
+        label: t.nav.attendance,
+      },
+      {
+        key: 'grades',
+        href: `/${locale}/schools/${schoolId}/grades`,
+        label: t.nav.grades,
+      },
+      {
+        key: 'homework',
+        href: `/${locale}/schools/${schoolId}/homework`,
+        label: t.nav.homework,
+      },
+      {
+        key: 'bulletins',
+        href: `/${locale}/schools/${schoolId}/bulletins`,
+        label: t.nav.bulletins,
+      },
+      {
+        key: 'import',
+        href: `/${locale}/schools/${schoolId}/import`,
+        label: t.nav.import,
+      },
+    )
+  }
+
+  if (canViewAccounting) {
+    nav.push(
+      {
+        key: 'invoices',
+        href: `/${locale}/schools/${schoolId}/invoices`,
+        label: t.nav.invoices,
+      },
+      {
+        key: 'payments',
+        href: `/${locale}/schools/${schoolId}/payments`,
+        label: t.nav.payments,
+      },
+    )
+  }
+
+  if (isDirection) {
     nav.push({
       key: 'settings',
       href: `/${locale}/schools/${schoolId}/settings`,
@@ -115,7 +131,7 @@ export async function SchoolShell({
       className="min-h-screen bg-zinc-50 px-6 py-10 dark:bg-black"
     >
       <div className="mx-auto w-full max-w-5xl">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">
               {messages[locale].app.name}
@@ -132,7 +148,7 @@ export async function SchoolShell({
           </Link>
         </div>
 
-        <nav className="mt-6 flex flex-wrap gap-2 border-b border-zinc-200 pb-4 dark:border-zinc-800">
+        <nav className="mt-6 flex flex-wrap gap-2 border-b border-zinc-200 pb-4 dark:border-zinc-800 print:hidden">
           {nav.map((item) => (
             <Link
               key={item.key}

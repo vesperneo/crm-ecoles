@@ -20,9 +20,13 @@ import {
 import { generateBulletin, validateBulletin } from '@/lib/server/bulletins'
 import { createHomework } from '@/lib/server/homework'
 import { recordGrade } from '@/lib/server/grades'
-import { createInvoice } from '@/lib/server/invoices'
+import { createInvoice, updateInvoice } from '@/lib/server/invoices'
 import { convertLead } from '@/lib/server/leads'
-import { recordPayment, type PaymentMethod } from '@/lib/server/payments'
+import {
+  recordPayment,
+  voidPayment,
+  type PaymentMethod,
+} from '@/lib/server/payments'
 import {
   MAX_LOGO_SIZE,
   updateSchoolProfile,
@@ -47,6 +51,8 @@ const KNOWN_ERRORS = new Set([
   'invoice_not_found',
   'invalid_file',
   'file_too_large',
+  'payment_not_found',
+  'already_voided',
 ])
 
 type ActionContext = {
@@ -670,6 +676,58 @@ export async function confirmImportAction(
     results,
     importedCount,
     failedCount: results.length - importedCount,
+  }
+}
+
+export async function voidPaymentAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const paymentId = formValue(formData, 'paymentId')
+    if (!paymentId) return { error: 'invalid' }
+
+    await voidPayment(
+      ctx.userId,
+      ctx.schoolId,
+      paymentId,
+      formValue(formData, 'reason'),
+    )
+    revalidateSection(ctx, 'payments')
+    revalidateSection(ctx, 'invoices')
+    return { ok: 'paymentVoided' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function updateInvoiceAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const invoiceId = formValue(formData, 'invoiceId')
+    const label = formValue(formData, 'label')
+    const amount = formValue(formData, 'amount')
+    if (!invoiceId || !label || !amount) return { error: 'invalid' }
+
+    await updateInvoice(ctx.userId, ctx.schoolId, invoiceId, {
+      label,
+      amount,
+      dueDate: formValue(formData, 'dueDate') || null,
+    })
+    revalidateSection(ctx, 'invoices')
+    return { ok: 'invoiceUpdated' }
+  } catch (error) {
+    return errorState(error)
   }
 }
 

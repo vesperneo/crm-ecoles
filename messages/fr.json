@@ -115,6 +115,8 @@
       "bulletin_not_found": "Bulletin introuvable.",
       "no_entries": "Cochez au moins un élève absent.",
       "invoice_not_found": "Facture introuvable.",
+      "payment_not_found": "Paiement introuvable.",
+      "already_voided": "Ce paiement est déjà annulé.",
       "invalid_headers": "En-têtes CSV invalides. Colonnes attendues : last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "Fichier trop volumineux : 200 lignes et 1 Mo maximum.",
       "empty_file": "Fichier vide.",
@@ -138,7 +140,9 @@
       "invoiceCreated": "Facture créée.",
       "paymentRecorded": "Paiement enregistré.",
       "settingsSaved": "Réglages enregistrés.",
-      "logoUploaded": "Logo mis à jour."
+      "logoUploaded": "Logo mis à jour.",
+      "paymentVoided": "Paiement annulé.",
+      "invoiceUpdated": "Facture mise à jour."
     },
     "students": {
       "title": "Élèves",
@@ -365,6 +369,11 @@
         "submit": "Créer la facture",
         "pending": "Création…"
       },
+      "edit": {
+        "title": "Modifier la facture",
+        "submit": "Mettre à jour",
+        "pending": "Mise à jour…"
+      },
       "list": {
         "empty": "Aucune facture.",
         "details": "Détails",
@@ -411,7 +420,27 @@
         "invoice": "Facture",
         "method": "Moyen"
       },
-      "noUnpaidInvoice": "Aucune facture non soldée à encaisser."
+      "noUnpaidInvoice": "Aucune facture non soldée à encaisser.",
+      "void": "Annuler le paiement",
+      "voidPending": "Annulation…",
+      "voidReason": "Motif",
+      "voidedBadge": "Annulé",
+      "voidedOn": "Annulé le",
+      "receiptLink": "Reçu"
+    },
+    "receipt": {
+      "title": "Reçu",
+      "receiptNo": "Reçu n°",
+      "date": "Date",
+      "student": "Élève",
+      "amount": "Montant",
+      "method": "Moyen de paiement",
+      "reference": "Référence",
+      "invoice": "Facture",
+      "voidedBanner": "Paiement annulé",
+      "voidReason": "Motif",
+      "print": "Imprimer",
+      "back": "Retour"
     },
     "import": {
       "title": "Import Excel",

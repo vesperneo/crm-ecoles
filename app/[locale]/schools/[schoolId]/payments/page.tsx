@@ -1,11 +1,12 @@
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import type { Locale } from '@/lib/schools'
+import { listMySchools, type Locale } from '@/lib/schools'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { cardClass, inputClass, labelClass } from '@/lib/ui'
 import ar from '@/messages/ar.json'
 import fr from '@/messages/fr.json'
 import { ActionForm } from '../action-form'
-import { recordPaymentAction } from '../actions'
+import { recordPaymentAction, voidPaymentAction } from '../actions'
 import { SchoolShell } from '../school-shell'
 
 const messages = { fr, ar }
@@ -34,6 +35,8 @@ type PaymentRow = {
   method: string
   paid_on: string
   invoice_id: string
+  voided_at: string | null
+  void_reason: string | null
 }
 
 export default async function PaymentsPage({
@@ -52,6 +55,14 @@ export default async function PaymentsPage({
   } = await supabase.auth.getUser()
   if (!user) redirect(`/${locale}/login`)
 
+  const schools = await listMySchools(supabase)
+  const school = schools.find((item) => item.id === schoolId)
+  if (!school) notFound()
+  // Writing payments is direction + comptable; secretariat reads the journal.
+  const canWriteAccounting = school.roles.some(
+    (role) => role === 'direction' || role === 'comptable',
+  )
+
   const { data: studentData, error: studentError } = await supabase
     .from('students')
     .select('id, first_name, last_name')
@@ -69,7 +80,9 @@ export default async function PaymentsPage({
 
   const { data: paymentData, error: paymentError } = await supabase
     .from('payments')
-    .select('id, receipt_no, amount, method, paid_on, invoice_id')
+    .select(
+      'id, receipt_no, amount, method, paid_on, invoice_id, voided_at, void_reason',
+    )
     .eq('school_id', schoolId)
     .order('created_at', { ascending: false })
     .limit(100)
@@ -96,6 +109,119 @@ export default async function PaymentsPage({
     (invoice) => invoice.status !== 'paid',
   )
 
+  const journalSection = (
+    <section className={cardClass}>
+      {payments.length === 0 ? (
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          {t.payments.list.empty}
+        </p>
+      ) : (
+        <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          {payments.map((payment) => {
+            const voided = payment.voided_at != null
+            return (
+              <li key={payment.id} className="py-3 first:pt-0 last:pb-0">
+                <details>
+                  <summary className="cursor-pointer">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-medium text-zinc-950 dark:text-white">
+                          {payment.receipt_no} — {payment.amount}
+                        </p>
+                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                          {studentName(
+                            invoiceById.get(payment.invoice_id)
+                              ?.student_id ?? '',
+                          )}{' '}
+                          — {invoiceLabel(payment.invoice_id)}
+                        </p>
+                      </div>
+                      <div className="text-end">
+                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                          {payment.paid_on}
+                        </p>
+                        {voided ? (
+                          <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                            {t.payments.voidedBadge}
+                          </span>
+                        ) : (
+                          <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                            {methodLabels[payment.method] ?? payment.method}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </summary>
+
+                  <div className="mt-3 space-y-3 border-s-2 border-zinc-200 ps-4 dark:border-zinc-800">
+                    <dl className="grid gap-1 text-sm sm:grid-cols-2">
+                      <div className="text-zinc-500 dark:text-zinc-400">
+                        {t.payments.list.method} :{' '}
+                        <span className="text-zinc-700 dark:text-zinc-300">
+                          {methodLabels[payment.method] ?? payment.method}
+                        </span>
+                      </div>
+                      {voided ? (
+                        <div className="text-red-700 dark:text-red-300 sm:col-span-2">
+                          {t.payments.voidedOn}{' '}
+                          {payment.voided_at?.slice(0, 10)} —{' '}
+                          {t.payments.voidReason} : {payment.void_reason}
+                        </div>
+                      ) : null}
+                    </dl>
+
+                    <div className="flex flex-wrap items-start gap-3">
+                      <Link
+                        href={`/${locale}/schools/${schoolId}/receipts/${payment.id}`}
+                        className="inline-block rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-200"
+                      >
+                        {t.payments.receiptLink}
+                      </Link>
+
+                      {canWriteAccounting && !voided ? (
+                        <div className="min-w-56 flex-1">
+                          <ActionForm
+                            action={voidPaymentAction}
+                            submitLabel={t.payments.void}
+                            pendingLabel={t.payments.voidPending}
+                            errorMessages={t.errors}
+                            successMessages={t.success}
+                          >
+                            <input
+                              type="hidden"
+                              name="locale"
+                              value={locale}
+                            />
+                            <input
+                              type="hidden"
+                              name="schoolId"
+                              value={schoolId}
+                            />
+                            <input
+                              type="hidden"
+                              name="paymentId"
+                              value={payment.id}
+                            />
+                            <input
+                              name="reason"
+                              required
+                              placeholder={t.payments.voidReason}
+                              className={inputClass}
+                            />
+                          </ActionForm>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                </details>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+
   return (
     <SchoolShell locale={locale} schoolId={schoolId} active="payments">
       <div className="space-y-6">
@@ -108,154 +234,130 @@ export default async function PaymentsPage({
           </p>
         </header>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className={cardClass}>
-            {unsettledInvoices.length === 0 ? (
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                {t.payments.noUnpaidInvoice}
-              </p>
-            ) : (
-              <ActionForm
-                action={recordPaymentAction}
-                submitLabel={t.payments.form.submit}
-                pendingLabel={t.payments.form.pending}
-                errorMessages={t.errors}
-                successMessages={t.success}
-              >
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="schoolId" value={schoolId} />
+        {canWriteAccounting ? (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className={cardClass}>
+              {unsettledInvoices.length === 0 ? (
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  {t.payments.noUnpaidInvoice}
+                </p>
+              ) : (
+                <ActionForm
+                  action={recordPaymentAction}
+                  submitLabel={t.payments.form.submit}
+                  pendingLabel={t.payments.form.pending}
+                  errorMessages={t.errors}
+                  successMessages={t.success}
+                >
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="schoolId" value={schoolId} />
 
-                <div className="space-y-2">
-                  <label htmlFor="payment-invoice" className={labelClass}>
-                    {t.payments.form.invoice}
-                  </label>
-                  <select
-                    id="payment-invoice"
-                    name="invoiceId"
-                    required
-                    defaultValue=""
-                    className={inputClass}
-                  >
-                    <option value="" disabled>
-                      {t.select}
-                    </option>
-                    {unsettledInvoices.map((invoice) => (
-                      <option key={invoice.id} value={invoice.id}>
-                        {studentName(invoice.student_id)} — {invoice.label} ({
-                          invoice.amount
-                        }
-                        )
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <label htmlFor="payment-amount" className={labelClass}>
-                      {t.payments.form.amount}
-                    </label>
-                    <input
-                      id="payment-amount"
-                      name="amount"
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      max="99999999.99"
-                      required
-                      className={inputClass}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label htmlFor="payment-method" className={labelClass}>
-                      {t.payments.form.method}
+                    <label
+                      htmlFor="payment-invoice"
+                      className={labelClass}
+                    >
+                      {t.payments.form.invoice}
                     </label>
                     <select
-                      id="payment-method"
-                      name="method"
+                      id="payment-invoice"
+                      name="invoiceId"
                       required
-                      defaultValue="cash"
+                      defaultValue=""
                       className={inputClass}
                     >
-                      <option value="cash">{methodLabels.cash}</option>
-                      <option value="check">{methodLabels.check}</option>
-                      <option value="transfer">
-                        {methodLabels.transfer}
+                      <option value="" disabled>
+                        {t.select}
                       </option>
+                      {unsettledInvoices.map((invoice) => (
+                        <option key={invoice.id} value={invoice.id}>
+                          {studentName(invoice.student_id)} — {invoice.label} (
+                          {invoice.amount})
+                        </option>
+                      ))}
                     </select>
                   </div>
-                </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="payment-reference"
-                      className={labelClass}
-                    >
-                      {t.payments.form.reference}
-                    </label>
-                    <input
-                      id="payment-reference"
-                      name="reference"
-                      className={inputClass}
-                    />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="payment-amount"
+                        className={labelClass}
+                      >
+                        {t.payments.form.amount}
+                      </label>
+                      <input
+                        id="payment-amount"
+                        name="amount"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        max="99999999.99"
+                        required
+                        className={inputClass}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="payment-method"
+                        className={labelClass}
+                      >
+                        {t.payments.form.method}
+                      </label>
+                      <select
+                        id="payment-method"
+                        name="method"
+                        required
+                        defaultValue="cash"
+                        className={inputClass}
+                      >
+                        <option value="cash">{methodLabels.cash}</option>
+                        <option value="check">{methodLabels.check}</option>
+                        <option value="transfer">
+                          {methodLabels.transfer}
+                        </option>
+                      </select>
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="payment-paid-on"
-                      className={labelClass}
-                    >
-                      {t.payments.form.paidOn}
-                    </label>
-                    <input
-                      id="payment-paid-on"
-                      name="paidOn"
-                      type="date"
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-              </ActionForm>
-            )}
-          </section>
 
-          <section className={cardClass}>
-            {payments.length === 0 ? (
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                {t.payments.list.empty}
-              </p>
-            ) : (
-              <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                {payments.map((payment) => (
-                  <li
-                    key={payment.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div>
-                      <p className="font-medium text-zinc-950 dark:text-white">
-                        {payment.receipt_no} — {payment.amount}
-                      </p>
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                        {studentName(
-                          invoiceById.get(payment.invoice_id)?.student_id ?? '',
-                        )}{' '}
-                        — {invoiceLabel(payment.invoice_id)}
-                      </p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="payment-reference"
+                        className={labelClass}
+                      >
+                        {t.payments.form.reference}
+                      </label>
+                      <input
+                        id="payment-reference"
+                        name="reference"
+                        className={inputClass}
+                      />
                     </div>
-                    <div className="text-end">
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                        {payment.paid_on}
-                      </p>
-                      <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                        {methodLabels[payment.method] ?? payment.method}
-                      </p>
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="payment-paid-on"
+                        className={labelClass}
+                      >
+                        {t.payments.form.paidOn}
+                      </label>
+                      <input
+                        id="payment-paid-on"
+                        name="paidOn"
+                        type="date"
+                        className={inputClass}
+                      />
                     </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+                  </div>
+                </ActionForm>
+              )}
+            </section>
+
+            {journalSection}
+          </div>
+        ) : (
+          journalSection
+        )}
       </div>
     </SchoolShell>
   )
