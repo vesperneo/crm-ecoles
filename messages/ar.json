@@ -29,6 +29,53 @@
       "eleve": "التلميذ"
     }
   },
+  "platform": {
+    "title": "وحدة تحكم المنصة",
+    "subtitle": "المدارس والحالات والاشتراكات يديرها المحرّر.",
+    "link": "وحدة تحكم المنصة",
+    "schools": {
+      "title": "المدارس",
+      "empty": "لا توجد مدارس.",
+      "created": "أُنشئت في",
+      "noSubscription": "بدون اشتراك",
+      "status": {
+        "active": "نشطة",
+        "suspended": "موقوفة"
+      },
+      "suspend": "إيقاف",
+      "suspendPending": "جارٍ الإيقاف…",
+      "enable": "إعادة التفعيل",
+      "enablingPending": "جارٍ إعادة التفعيل…"
+    },
+    "create": {
+      "title": "مدرسة جديدة",
+      "name": "اسم المدرسة",
+      "submit": "إنشاء المدرسة",
+      "pending": "جارٍ الإنشاء…"
+    },
+    "subscription": {
+      "title": "الاشتراك",
+      "school": "المدرسة",
+      "plan": "الباقة",
+      "startsOn": "البداية",
+      "endsOn": "النهاية",
+      "amount": "المبلغ",
+      "notes": "ملاحظات",
+      "submit": "حفظ الاشتراك",
+      "pending": "جارٍ الحفظ…"
+    },
+    "errors": {
+      "invalid_name": "اسم المدرسة غير صالح.",
+      "invalid_status": "حالة المدرسة غير صالحة.",
+      "invalid_subscription": "اشتراك غير صالح: تحققوا من الباقة والتواريخ والمبلغ.",
+      "school_not_found": "المدرسة غير موجودة."
+    },
+    "success": {
+      "schoolCreated": "تم إنشاء المدرسة.",
+      "statusChanged": "تم تغيير حالة المدرسة.",
+      "subscriptionSaved": "تم حفظ الاشتراك."
+    }
+  },
   "admin": {
     "nav": {
       "schools": "مدارسي",

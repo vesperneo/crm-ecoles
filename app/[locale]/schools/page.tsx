@@ -28,49 +28,69 @@ async function SchoolsContent({ locale }: { locale: Locale }) {
 
   const schools = await listMySchools(supabase)
 
+  const { data: isAdmin, error: adminError } = await supabase.rpc(
+    'is_platform_admin',
+  )
+  if (adminError) throw adminError
+
+  const platformLink = isAdmin ? (
+    <Link
+      href={`/${locale}/platform`}
+      className="inline-block rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-200"
+    >
+      {t.platform.link}
+    </Link>
+  ) : null
+
   if (schools.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center dark:border-zinc-700 dark:bg-zinc-950">
-        <p className="text-base font-medium text-zinc-700 dark:text-zinc-200">
-          {t.schools.empty}
-        </p>
+      <div className="space-y-6">
+        {platformLink}
+        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center dark:border-zinc-700 dark:bg-zinc-950">
+          <p className="text-base font-medium text-zinc-700 dark:text-zinc-200">
+            {t.schools.empty}
+          </p>
+        </div>
       </div>
     )
   }
 
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
-      {schools.map((school) => (
-        <li
-          key={school.id}
-          className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
-        >
-          <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">
-            {school.name}
-          </h2>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {school.roles.map((role) => (
-              <span
-                key={role}
-                className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+    <div className="space-y-6">
+      {platformLink}
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {schools.map((school) => (
+          <li
+            key={school.id}
+            className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+          >
+            <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              {school.name}
+            </h2>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {school.roles.map((role) => (
+                <span
+                  key={role}
+                  className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                >
+                  {t.schools.roles[role]}
+                </span>
+              ))}
+            </div>
+            {school.roles.some(
+              (role) => role === 'direction' || role === 'secretariat',
+            ) ? (
+              <Link
+                href={`/${locale}/schools/${school.id}/students`}
+                className="mt-4 inline-block rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
               >
-                {t.schools.roles[role]}
-              </span>
-            ))}
-          </div>
-          {school.roles.some(
-            (role) => role === 'direction' || role === 'secretariat',
-          ) ? (
-            <Link
-              href={`/${locale}/schools/${school.id}/students`}
-              className="mt-4 inline-block rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-            >
-              {t.schools.manage}
-            </Link>
-          ) : null}
-        </li>
-      ))}
-    </ul>
+                {t.schools.manage}
+              </Link>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

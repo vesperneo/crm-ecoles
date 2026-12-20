@@ -29,6 +29,53 @@
       "eleve": "Élève"
     }
   },
+  "platform": {
+    "title": "Console plateforme",
+    "subtitle": "Écoles, statuts et abonnements gérés par l’éditeur.",
+    "link": "Console plateforme",
+    "schools": {
+      "title": "Écoles",
+      "empty": "Aucune école.",
+      "created": "Créée le",
+      "noSubscription": "Sans abonnement",
+      "status": {
+        "active": "Active",
+        "suspended": "Suspendue"
+      },
+      "suspend": "Suspendre",
+      "suspendPending": "Suspension…",
+      "enable": "Réactiver",
+      "enablingPending": "Réactivation…"
+    },
+    "create": {
+      "title": "Nouvelle école",
+      "name": "Nom de l’école",
+      "submit": "Créer l’école",
+      "pending": "Création…"
+    },
+    "subscription": {
+      "title": "Abonnement",
+      "school": "École",
+      "plan": "Forfait",
+      "startsOn": "Début",
+      "endsOn": "Fin",
+      "amount": "Montant",
+      "notes": "Notes",
+      "submit": "Enregistrer l’abonnement",
+      "pending": "Enregistrement…"
+    },
+    "errors": {
+      "invalid_name": "Nom d’école invalide.",
+      "invalid_status": "Statut d’école invalide.",
+      "invalid_subscription": "Abonnement invalide : vérifiez le forfait, les dates et le montant.",
+      "school_not_found": "École introuvable."
+    },
+    "success": {
+      "schoolCreated": "École créée.",
+      "statusChanged": "Statut de l’école modifié.",
+      "subscriptionSaved": "Abonnement enregistré."
+    }
+  },
   "admin": {
     "nav": {
       "schools": "Mes écoles",
