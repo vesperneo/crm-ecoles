@@ -13,6 +13,47 @@ export type RecordPaymentInput = {
 
 export type RecordedPayment = { paymentId: string; receiptNo: string }
 
+export async function voidPayment(
+  callerId: string,
+  schoolId: string,
+  paymentId: string,
+  reason: string,
+): Promise<void> {
+  await assertActiveSchoolStaff(callerId, schoolId, [
+    'direction',
+    'comptable',
+  ])
+
+  const id = clean(paymentId)
+  if (!id) throw new Error('invalid')
+  const trimmedReason = clean(reason)
+  if (!trimmedReason) throw new Error('invalid')
+
+  const admin = getAdmin()
+  const { data: payment, error: selectError } = await admin
+    .from('payments')
+    .select('id, voided_at')
+    .eq('id', id)
+    .eq('school_id', schoolId)
+    .maybeSingle()
+  if (selectError) throw selectError
+  if (!payment) throw new Error('payment_not_found')
+  if ((payment as { voided_at: string | null }).voided_at != null) {
+    throw new Error('already_voided')
+  }
+
+  const { error } = await admin
+    .from('payments')
+    .update({
+      voided_at: new Date().toISOString(),
+      voided_by: callerId,
+      void_reason: trimmedReason,
+    })
+    .eq('id', id)
+    .eq('school_id', schoolId)
+  if (error) throw error
+}
+
 function clean(value: string | null | undefined): string {
   return (value ?? '').trim()
 }
