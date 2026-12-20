@@ -321,13 +321,13 @@ test('un élève voit l’emploi du temps de sa classe', async () => {
   expect(primaire ?? []).toEqual([])
 })
 
-test('un enseignant voit les entrées de son école', async () => {
+test('un enseignant non affecté ne voit aucun emploi du temps', async () => {
+  // Lot 8b : un enseignant sans affectation `class_teachers` est cloisonné.
   const { data, error } = await teacherA.client
     .from('timetable_entries')
     .select('school_id')
   expect(error).toBeNull()
-  expect(data?.length).toBe(2) // Français (classA) + Arabe (classCollegeA).
-  expect(data?.every((row) => row.school_id === A)).toBe(true)
+  expect(data ?? []).toEqual([])
 })
 
 test('une autre école ne voit que les siennes', async () => {
