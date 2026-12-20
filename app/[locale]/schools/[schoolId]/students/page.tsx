@@ -1,10 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
-import {
-  CYCLES,
-  LEVELS_BY_CYCLE,
-  type EducationCycle,
-} from '@/lib/levels'
+import { CYCLES, type EducationCycle } from '@/lib/levels'
 import { pickEmbedded, type Locale } from '@/lib/schools'
+import { listSchoolLevels } from '@/lib/server/school-levels'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { cardClass, inputClass, labelClass } from '@/lib/ui'
 import ar from '@/messages/ar.json'
@@ -56,6 +53,8 @@ export default async function StudentsPage({
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect(`/${locale}/login`)
+
+  const levelCatalog = await listSchoolLevels(schoolId, supabase)
 
   const { data: studentData, error: studentError } = await supabase
     .from('students')
@@ -220,7 +219,7 @@ export default async function StudentsPage({
                   </option>
                   {CYCLES.map((cycle) => (
                     <optgroup key={cycle} label={t.cycles[cycle]}>
-                      {LEVELS_BY_CYCLE[cycle].map((level) => (
+                      {levelCatalog[cycle].map((level) => (
                         <option key={level} value={level}>
                           {level}
                         </option>
