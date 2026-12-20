@@ -6,6 +6,7 @@ import '../l10n/strings.dart';
 import '../state/language_controller.dart';
 import '../state/school_selection_controller.dart';
 import 'language_toggle_button.dart';
+import 'maternelle_assessment_screen.dart';
 import 'teacher_class_screen.dart';
 
 class TeacherClassesScreen extends StatefulWidget {
@@ -116,7 +117,9 @@ class _TeacherClassesScreenState extends State<TeacherClassesScreen> {
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => TeacherClassScreen(item: item),
+                  builder: (_) => item.cycle == 'maternelle'
+                      ? MaternelleAssessmentScreen(item: item)
+                      : TeacherClassScreen(item: item),
                 ),
               );
             },

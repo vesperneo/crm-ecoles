@@ -50,6 +50,41 @@ class ClassGradeRow {
   final int term;
 }
 
+/// Maternelle acquisition level (lot 11c): non acquis / en cours / acquis.
+enum AcquisitionLevel { na, eca, a }
+
+const Map<AcquisitionLevel, String> _acquisitionLevelDbValues = {
+  AcquisitionLevel.na: 'na',
+  AcquisitionLevel.eca: 'eca',
+  AcquisitionLevel.a: 'a',
+};
+
+String acquisitionLevelDbValue(AcquisitionLevel level) =>
+    _acquisitionLevelDbValues[level]!;
+
+AcquisitionLevel acquisitionLevelFromValue(String value) {
+  switch (value) {
+    case 'eca':
+      return AcquisitionLevel.eca;
+    case 'a':
+      return AcquisitionLevel.a;
+    default:
+      return AcquisitionLevel.na;
+  }
+}
+
+class MaternelleCompetency {
+  const MaternelleCompetency({
+    required this.id,
+    required this.domain,
+    required this.label,
+  });
+
+  final String id;
+  final String domain;
+  final String label;
+}
+
 enum GradeInputError {
   missingStudent,
   missingSubject,
@@ -142,6 +177,28 @@ abstract class TeacherRepository {
   Future<List<TimetableSlot>> listClassTimetable(
     String schoolId,
     String classId,
+  );
+
+  /// Active maternelle competency catalog of the school (lot 11c).
+  Future<List<MaternelleCompetency>> listMaternelleCompetencies(
+    String schoolId,
+  );
+
+  /// Existing maternelle assessments for a student/term (competencyId → level).
+  Future<Map<String, AcquisitionLevel>> listMaternelleAssessments(
+    String schoolId,
+    String studentId,
+    String academicYearId,
+    int term,
+  );
+
+  /// Upserts maternelle assessment levels (competencyId → level).
+  Future<void> setMaternelleAssessments(
+    String schoolId,
+    String studentId,
+    String academicYearId,
+    int term,
+    Map<String, AcquisitionLevel> levels,
   );
 }
 
@@ -381,5 +438,86 @@ class SupabaseTeacherRepository implements TeacherRepository {
           ),
         )
         .toList();
+  }
+
+  @override
+  Future<List<MaternelleCompetency>> listMaternelleCompetencies(
+    String schoolId,
+  ) async {
+    final rows = await _client
+        .from('maternelle_competencies')
+        .select('id, domain, label')
+        .eq('school_id', schoolId)
+        .eq('is_active', true)
+        .order('domain')
+        .order('position');
+
+    return rows
+        .map(
+          (row) => MaternelleCompetency(
+            id: row['id'] as String,
+            domain: (row['domain'] as String?) ?? '',
+            label: (row['label'] as String?) ?? '',
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<Map<String, AcquisitionLevel>> listMaternelleAssessments(
+    String schoolId,
+    String studentId,
+    String academicYearId,
+    int term,
+  ) async {
+    final rows = await _client
+        .from('maternelle_assessments')
+        .select('competency_id, level')
+        .eq('school_id', schoolId)
+        .eq('student_id', studentId)
+        .eq('academic_year_id', academicYearId)
+        .eq('term', term);
+
+    final map = <String, AcquisitionLevel>{};
+    for (final row in rows) {
+      final competencyId = row['competency_id'] as String?;
+      final level = row['level'] as String?;
+      if (competencyId != null && level != null) {
+        map[competencyId] = acquisitionLevelFromValue(level);
+      }
+    }
+    return map;
+  }
+
+  @override
+  Future<void> setMaternelleAssessments(
+    String schoolId,
+    String studentId,
+    String academicYearId,
+    int term,
+    Map<String, AcquisitionLevel> levels,
+  ) async {
+    if (levels.isEmpty) return;
+    final userId = _userId;
+    final now = DateTime.now().toUtc().toIso8601String();
+    final rows = levels.entries
+        .map(
+          (entry) => <String, Object?>{
+            'school_id': schoolId,
+            'student_id': studentId,
+            'academic_year_id': academicYearId,
+            'term': term,
+            'competency_id': entry.key,
+            'level': acquisitionLevelDbValue(entry.value),
+            'noted_by': userId,
+            'noted_at': now,
+          },
+        )
+        .toList();
+
+    await _client.from('maternelle_assessments').upsert(
+      rows,
+      onConflict: 'student_id,academic_year_id,term,competency_id',
+    );
   }
 }

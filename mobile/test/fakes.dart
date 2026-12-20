@@ -200,12 +200,15 @@ class FakeTeacherRepository implements TeacherRepository {
   List<ClassGradeRow> grades = [];
   List<HomeworkRow> homework = [];
   List<TimetableSlot> timetable = [];
+  List<MaternelleCompetency> competencies = [];
+  Map<String, AcquisitionLevel> assessments = {};
   Object? error;
 
   final List<Map<String, String>> attendanceCalls = [];
   String? attendanceDate;
   final List<Map<String, Object?>> gradeCalls = [];
   final List<Map<String, Object?>> homeworkCalls = [];
+  final List<Map<String, Object?>> assessmentCalls = [];
 
   @override
   Future<List<TeacherClassSummary>> listClasses(String schoolId) async {
@@ -298,5 +301,41 @@ class FakeTeacherRepository implements TeacherRepository {
   ) async {
     if (error != null) throw error!;
     return timetable;
+  }
+
+  @override
+  Future<List<MaternelleCompetency>> listMaternelleCompetencies(
+    String schoolId,
+  ) async {
+    if (error != null) throw error!;
+    return competencies;
+  }
+
+  @override
+  Future<Map<String, AcquisitionLevel>> listMaternelleAssessments(
+    String schoolId,
+    String studentId,
+    String academicYearId,
+    int term,
+  ) async {
+    if (error != null) throw error!;
+    return assessments;
+  }
+
+  @override
+  Future<void> setMaternelleAssessments(
+    String schoolId,
+    String studentId,
+    String academicYearId,
+    int term,
+    Map<String, AcquisitionLevel> levels,
+  ) async {
+    if (error != null) throw error!;
+    assessmentCalls.add({
+      'studentId': studentId,
+      'academicYearId': academicYearId,
+      'term': term,
+      'levels': levels,
+    });
   }
 }
