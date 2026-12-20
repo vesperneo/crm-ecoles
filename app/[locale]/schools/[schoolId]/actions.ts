@@ -13,7 +13,9 @@ import {
 import { generateBulletin, validateBulletin } from '@/lib/server/bulletins'
 import { createHomework } from '@/lib/server/homework'
 import { recordGrade } from '@/lib/server/grades'
+import { createInvoice } from '@/lib/server/invoices'
 import { convertLead } from '@/lib/server/leads'
+import { recordPayment, type PaymentMethod } from '@/lib/server/payments'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { addGuardian, createStudent } from '@/lib/server/students'
 
@@ -30,6 +32,7 @@ const KNOWN_ERRORS = new Set([
   'not_enrolled',
   'bulletin_not_found',
   'no_entries',
+  'invoice_not_found',
 ])
 
 type ActionContext = {
@@ -481,6 +484,62 @@ export async function validateBulletinAction(
     await validateBulletin(ctx.userId, ctx.schoolId, bulletinId)
     revalidateSection(ctx, 'bulletins')
     return { ok: 'bulletinValidated' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function createInvoiceAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const studentId = formValue(formData, 'studentId')
+    const label = formValue(formData, 'label')
+    const amount = formValue(formData, 'amount')
+    if (!studentId || !label || !amount) return { error: 'invalid' }
+
+    await createInvoice(ctx.userId, ctx.schoolId, {
+      studentId,
+      label,
+      amount,
+      dueDate: formValue(formData, 'dueDate') || null,
+    })
+    revalidateSection(ctx, 'invoices')
+    return { ok: 'invoiceCreated' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function recordPaymentAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const invoiceId = formValue(formData, 'invoiceId')
+    const amount = formValue(formData, 'amount')
+    const method = formValue(formData, 'method')
+    if (!invoiceId || !amount || !method) return { error: 'invalid' }
+
+    await recordPayment(ctx.userId, ctx.schoolId, {
+      invoiceId,
+      amount,
+      method: method as PaymentMethod,
+      reference: formValue(formData, 'reference'),
+      paidOn: formValue(formData, 'paidOn') || null,
+    })
+    revalidateSection(ctx, 'payments')
+    revalidateSection(ctx, 'invoices')
+    return { ok: 'paymentRecorded' }
   } catch (error) {
     return errorState(error)
   }

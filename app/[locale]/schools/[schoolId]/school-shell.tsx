@@ -16,6 +16,8 @@ type Section =
   | 'grades'
   | 'homework'
   | 'bulletins'
+  | 'invoices'
+  | 'payments'
 
 export async function SchoolShell({
   locale,
@@ -77,6 +79,16 @@ export async function SchoolShell({
       key: 'bulletins',
       href: `/${locale}/schools/${schoolId}/bulletins`,
       label: t.nav.bulletins,
+    },
+    {
+      key: 'invoices',
+      href: `/${locale}/schools/${schoolId}/invoices`,
+      label: t.nav.invoices,
+    },
+    {
+      key: 'payments',
+      href: `/${locale}/schools/${schoolId}/payments`,
+      label: t.nav.payments,
     },
   ]
 

@@ -38,9 +38,16 @@
       "attendance": "الغيابات",
       "grades": "النقط",
       "homework": "الواجبات",
-      "bulletins": "كاشف النقط"
+      "bulletins": "كاشف النقط",
+      "invoices": "الفواتير",
+      "payments": "المدفوعات"
     },
     "select": "اختر…",
+    "methods": {
+      "cash": "نقدًا",
+      "check": "بشيك",
+      "transfer": "بتحويل"
+    },
     "cycles": {
       "primaire": "الابتدائي",
       "college": "الإعدادي"
@@ -58,6 +65,7 @@
       "not_enrolled": "التلميذ غير مسجل في هذا القسم خلال هذه السنة.",
       "bulletin_not_found": "كشف النقط غير موجود.",
       "no_entries": "حدِّد تلميذًا غائبًا واحدًا على الأقل.",
+      "invoice_not_found": "الفاتورة غير موجودة.",
       "error": "حدث خطأ. يرجى المحاولة مرة أخرى."
     },
     "success": {
@@ -72,7 +80,9 @@
       "gradeRecorded": "تم تسجيل النقطة.",
       "homeworkCreated": "تم إنشاء الواجب.",
       "bulletinGenerated": "تم إنشاء كشف النقط.",
-      "bulletinValidated": "تمت المصادقة على كشف النقط."
+      "bulletinValidated": "تمت المصادقة على كشف النقط.",
+      "invoiceCreated": "تم إنشاء الفاتورة.",
+      "paymentRecorded": "تم تسجيل الدفع."
     },
     "students": {
       "title": "التلاميذ",
@@ -287,6 +297,65 @@
         "noGrades": "لا توجد نقط في هذه الدورة.",
         "noOverall": "—"
       }
+    },
+    "invoices": {
+      "title": "الفواتير",
+      "subtitle": "أنشئوا فواتير التلاميذ وتابعا المستحقات غير المسددة.",
+      "form": {
+        "student": "التلميذ",
+        "label": "البيان",
+        "amount": "المبلغ",
+        "dueDate": "الأجل",
+        "submit": "إنشاء الفاتورة",
+        "pending": "جارٍ الإنشاء…"
+      },
+      "list": {
+        "empty": "لا توجد فواتير.",
+        "details": "التفاصيل",
+        "dueDate": "الأجل",
+        "noDueDate": "بدون أجل",
+        "statuses": {
+          "unpaid": "غير مسددة",
+          "partial": "مسددة جزئيًا",
+          "paid": "مسددة"
+        }
+      },
+      "detail": {
+        "back": "الرجوع إلى القائمة",
+        "student": "التلميذ",
+        "label": "البيان",
+        "amount": "المبلغ",
+        "dueDate": "الأجل",
+        "status": "الحالة",
+        "payments": "الدفعات",
+        "noPayments": "لا توجد دفعات.",
+        "receipt": "الإيصال",
+        "date": "التاريخ",
+        "method": "الوسيلة",
+        "paid": "المسدَّد",
+        "remaining": "المتبقي"
+      }
+    },
+    "payments": {
+      "title": "المدفوعات",
+      "subtitle": "سجّلوا التحصيلات وحافظوا على سجل الإيصالات.",
+      "form": {
+        "invoice": "الفاتورة",
+        "amount": "المبلغ",
+        "method": "وسيلة الدفع",
+        "reference": "المرجع",
+        "paidOn": "تاريخ الدفع",
+        "submit": "تسجيل الدفع",
+        "pending": "جارٍ التسجيل…"
+      },
+      "list": {
+        "empty": "لا توجد مدفوعات.",
+        "receipt": "الإيصال",
+        "date": "التاريخ",
+        "invoice": "الفاتورة",
+        "method": "الوسيلة"
+      },
+      "noUnpaidInvoice": "لا توجد فاتورة غير مسددة للتحصيل."
     }
   }
 }

@@ -38,9 +38,16 @@
       "attendance": "Absences",
       "grades": "Notes",
       "homework": "Devoirs",
-      "bulletins": "Bulletins"
+      "bulletins": "Bulletins",
+      "invoices": "Factures",
+      "payments": "Paiements"
     },
     "select": "Sélectionner…",
+    "methods": {
+      "cash": "Espèces",
+      "check": "Chèque",
+      "transfer": "Virement"
+    },
     "cycles": {
       "primaire": "Primaire",
       "college": "Collège"
@@ -58,6 +65,7 @@
       "not_enrolled": "L'élève n'est pas inscrit dans cette classe pour cette année.",
       "bulletin_not_found": "Bulletin introuvable.",
       "no_entries": "Cochez au moins un élève absent.",
+      "invoice_not_found": "Facture introuvable.",
       "error": "Une erreur est survenue. Veuillez réessayer."
     },
     "success": {
@@ -72,7 +80,9 @@
       "gradeRecorded": "Note enregistrée.",
       "homeworkCreated": "Devoir créé.",
       "bulletinGenerated": "Bulletin généré.",
-      "bulletinValidated": "Bulletin validé."
+      "bulletinValidated": "Bulletin validé.",
+      "invoiceCreated": "Facture créée.",
+      "paymentRecorded": "Paiement enregistré."
     },
     "students": {
       "title": "Élèves",
@@ -287,6 +297,65 @@
         "noGrades": "Aucune note pour ce semestre.",
         "noOverall": "—"
       }
+    },
+    "invoices": {
+      "title": "Factures",
+      "subtitle": "Créez les factures des élèves et suivez les impayés.",
+      "form": {
+        "student": "Élève",
+        "label": "Libellé",
+        "amount": "Montant",
+        "dueDate": "Échéance",
+        "submit": "Créer la facture",
+        "pending": "Création…"
+      },
+      "list": {
+        "empty": "Aucune facture.",
+        "details": "Détails",
+        "dueDate": "Échéance",
+        "noDueDate": "Pas d'échéance",
+        "statuses": {
+          "unpaid": "Impayée",
+          "partial": "Partielle",
+          "paid": "Payée"
+        }
+      },
+      "detail": {
+        "back": "Retour à la liste",
+        "student": "Élève",
+        "label": "Libellé",
+        "amount": "Montant",
+        "dueDate": "Échéance",
+        "status": "Statut",
+        "payments": "Paiements",
+        "noPayments": "Aucun paiement.",
+        "receipt": "Reçu",
+        "date": "Date",
+        "method": "Moyen",
+        "paid": "Payé",
+        "remaining": "Reste"
+      }
+    },
+    "payments": {
+      "title": "Paiements",
+      "subtitle": "Enregistrez les encaissements et conservez le journal des reçus.",
+      "form": {
+        "invoice": "Facture",
+        "amount": "Montant",
+        "method": "Moyen de paiement",
+        "reference": "Référence",
+        "paidOn": "Date de paiement",
+        "submit": "Enregistrer le paiement",
+        "pending": "Enregistrement…"
+      },
+      "list": {
+        "empty": "Aucun paiement.",
+        "receipt": "Reçu",
+        "date": "Date",
+        "invoice": "Facture",
+        "method": "Moyen"
+      },
+      "noUnpaidInvoice": "Aucune facture non soldée à encaisser."
     }
   }
 }
