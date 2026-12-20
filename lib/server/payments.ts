@@ -1,0 +1,107 @@
+import { assertActiveSchoolStaff, getAdmin } from './admin'
+import { parseAmount } from './invoices'
+
+export type PaymentMethod = 'cash' | 'check' | 'transfer'
+
+export type RecordPaymentInput = {
+  invoiceId: string
+  amount: string
+  method: PaymentMethod
+  reference?: string | null
+  paidOn?: string | null
+}
+
+export type RecordedPayment = { paymentId: string; receiptNo: string }
+
+function clean(value: string | null | undefined): string {
+  return (value ?? '').trim()
+}
+
+function parsePaidOn(value: string | null | undefined): string {
+  if (value == null || !value.trim()) {
+    return new Date().toISOString().slice(0, 10)
+  }
+  const trimmed = value.trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) throw new Error('invalid')
+  const date = new Date(`${trimmed}T00:00:00Z`)
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== trimmed
+  ) {
+    throw new Error('invalid')
+  }
+  return trimmed
+}
+
+function parseMethod(value: string): PaymentMethod {
+  if (value === 'cash' || value === 'check' || value === 'transfer') {
+    return value
+  }
+  throw new Error('invalid')
+}
+
+export async function recordPayment(
+  callerId: string,
+  schoolId: string,
+  input: RecordPaymentInput,
+): Promise<RecordedPayment> {
+  await assertActiveSchoolStaff(callerId, schoolId, [
+    'direction',
+    'comptable',
+  ])
+
+  const invoiceId = clean(input.invoiceId)
+  if (!invoiceId) throw new Error('invalid')
+
+  const amount = parseAmount(input.amount)
+  const method = parseMethod(clean(input.method))
+  const paidOn = parsePaidOn(input.paidOn)
+  const reference = clean(input.reference) || null
+
+  const admin = getAdmin()
+
+  const { data: invoice, error: invoiceError } = await admin
+    .from('invoices')
+    .select('id')
+    .eq('id', invoiceId)
+    .eq('school_id', schoolId)
+    .maybeSingle()
+  if (invoiceError) throw invoiceError
+  if (!invoice) throw new Error('invoice_not_found')
+
+  const year = Number(paidOn.slice(0, 4))
+
+  const { data: receiptData, error: receiptError } = await admin.rpc(
+    'next_receipt_number',
+    { p_school: schoolId, p_year: year },
+  )
+  if (receiptError) throw receiptError
+  if (typeof receiptData !== 'string' || !receiptData) {
+    throw new Error('invalid')
+  }
+
+  const { data: payment, error: paymentError } = await admin
+    .from('payments')
+    .insert({
+      school_id: schoolId,
+      invoice_id: invoiceId,
+      amount,
+      method,
+      reference,
+      paid_on: paidOn,
+      receipt_no: receiptData,
+      recorded_by: callerId,
+    })
+    .select('id')
+    .single()
+
+  if (paymentError) {
+    const message = paymentError.message ?? ''
+    if (message.includes('violates foreign key constraint')) {
+      throw new Error('invoice_not_found')
+    }
+    throw paymentError
+  }
+
+  return { paymentId: payment.id as string, receiptNo: receiptData }
+}
