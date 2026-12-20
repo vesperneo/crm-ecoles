@@ -11,6 +11,7 @@ const messages = { fr, ar }
 type Section =
   | 'students'
   | 'classes'
+  | 'levels'
   | 'admissions'
   | 'attendance'
   | 'grades'
@@ -69,6 +70,11 @@ export async function SchoolShell({
         key: 'classes',
         href: `/${locale}/schools/${schoolId}/classes`,
         label: t.nav.classes,
+      },
+      {
+        key: 'levels',
+        href: `/${locale}/schools/${schoolId}/levels`,
+        label: t.nav.levels,
       },
       {
         key: 'admissions',

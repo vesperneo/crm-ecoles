@@ -81,6 +81,7 @@
       "schools": "مدارسي",
       "students": "التلاميذ",
       "classes": "الأقسام",
+      "levels": "المستويات",
       "admissions": "القبول",
       "attendance": "الغيابات",
       "grades": "النقط",
@@ -156,7 +157,11 @@
       "teacherAssigned": "تم إسناد الأستاذ إلى القسم.",
       "teacherRemoved": "تمت إزالة الإسناد.",
       "memberInvited": "تم إرسال الدعوة.",
-      "memberRemoved": "تم عزل العضو."
+      "memberRemoved": "تم عزل العضو.",
+      "levelsInitialized": "تمت تهيئة الكتالوج.",
+      "levelAdded": "تمت إضافة المستوى.",
+      "levelUpdated": "تم تحديث المستوى.",
+      "levelDeleted": "تم حذف المستوى."
     },
     "students": {
       "title": "التلاميذ",
@@ -566,6 +571,33 @@
         "submit": "دعوة",
         "pending": "جارٍ الدعوة…"
       }
+    },
+    "levels": {
+      "title": "المستويات",
+      "subtitle": "خصّص مستويات مدرستك.",
+      "inactive": "غير نشط",
+      "activate": "تفعيل",
+      "deactivate": "تعطيل",
+      "updating": "جارٍ التحديث…",
+      "delete": "حذف",
+      "deleting": "جارٍ الحذف…",
+      "initialize": {
+        "title": "الكتالوج الافتراضي",
+        "hint": "لا توجد مستويات مخصصة. هيّئ الكتالوج الافتراضي ثم عدّله.",
+        "submit": "تهيئة الكتالوج",
+        "pending": "جارٍ التهيئة…"
+      },
+      "list": {
+        "title": "مستويات المدرسة"
+      },
+      "add": {
+        "title": "إضافة مستوى",
+        "cycle": "الطور",
+        "label": "التسمية",
+        "submit": "إضافة",
+        "pending": "جارٍ الإضافة…"
+      }
     }
   }
 }
+

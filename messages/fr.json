@@ -81,6 +81,7 @@
       "schools": "Mes écoles",
       "students": "Élèves",
       "classes": "Classes",
+      "levels": "Niveaux",
       "admissions": "Admissions",
       "attendance": "Absences",
       "grades": "Notes",
@@ -156,7 +157,11 @@
       "teacherAssigned": "Enseignant affecté à la classe.",
       "teacherRemoved": "Affectation retirée.",
       "memberInvited": "Invitation envoyée.",
-      "memberRemoved": "Membre révoqué."
+      "memberRemoved": "Membre révoqué.",
+      "levelsInitialized": "Catalogue initialisé.",
+      "levelAdded": "Niveau ajouté.",
+      "levelUpdated": "Niveau mis à jour.",
+      "levelDeleted": "Niveau supprimé."
     },
     "students": {
       "title": "Élèves",
@@ -565,6 +570,32 @@
         "role": "Rôle",
         "submit": "Inviter",
         "pending": "Invitation…"
+      }
+    },
+    "levels": {
+      "title": "Niveaux",
+      "subtitle": "Personnalisez les niveaux de votre école.",
+      "inactive": "inactif",
+      "activate": "Activer",
+      "deactivate": "Désactiver",
+      "updating": "Mise à jour…",
+      "delete": "Supprimer",
+      "deleting": "Suppression…",
+      "initialize": {
+        "title": "Catalogue par défaut",
+        "hint": "Aucun niveau personnalisé. Initialisez le catalogue par défaut, puis modifiez-le.",
+        "submit": "Initialiser le catalogue",
+        "pending": "Initialisation…"
+      },
+      "list": {
+        "title": "Niveaux de l'école"
+      },
+      "add": {
+        "title": "Ajouter un niveau",
+        "cycle": "Cycle",
+        "label": "Libellé",
+        "submit": "Ajouter",
+        "pending": "Ajout…"
       }
     }
   }

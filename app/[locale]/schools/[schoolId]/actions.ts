@@ -11,7 +11,12 @@ import {
   type ImportState,
 } from '@/lib/import'
 import { importStudents } from '@/lib/server/import-students'
-import { cycleForLevel } from '@/lib/levels'
+import {
+  CYCLES,
+  LEVELS_BY_CYCLE,
+  cycleForLevel,
+  type EducationCycle,
+} from '@/lib/levels'
 import { assertActiveSchoolStaff } from '@/lib/server/admin'
 import {
   recordAttendance,
@@ -398,6 +403,151 @@ export async function removeMemberAction(
     )
     revalidateSection(ctx, 'staff')
     return { ok: 'memberRemoved' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function initializeLevelsAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  const denied = await ensureStaff(ctx)
+  if (denied) return denied
+
+  try {
+    const { count, error: countError } = await ctx.supabase
+      .from('school_levels')
+      .select('id', { count: 'exact', head: true })
+      .eq('school_id', ctx.schoolId)
+    if (countError) throw countError
+    if (count && count > 0) return { error: 'invalid' }
+
+    const rows: {
+      school_id: string
+      cycle: EducationCycle
+      label: string
+      position: number
+      is_active: boolean
+    }[] = []
+    for (const cycle of CYCLES) {
+      LEVELS_BY_CYCLE[cycle].forEach((label, index) => {
+        rows.push({
+          school_id: ctx.schoolId,
+          cycle,
+          label,
+          position: index + 1,
+          is_active: true,
+        })
+      })
+    }
+
+    const { error } = await ctx.supabase.from('school_levels').insert(rows)
+    if (error) throw error
+    revalidateSection(ctx, 'levels')
+    return { ok: 'levelsInitialized' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function addLevelAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  const denied = await ensureStaff(ctx)
+  if (denied) return denied
+
+  try {
+    const cycle = formValue(formData, 'cycle')
+    const label = formValue(formData, 'label').trim().toUpperCase()
+    if (!(CYCLES as readonly string[]).includes(cycle) || !label) {
+      return { error: 'invalid' }
+    }
+
+    const { data: existing, error: existingError } = await ctx.supabase
+      .from('school_levels')
+      .select('position')
+      .eq('school_id', ctx.schoolId)
+      .eq('cycle', cycle)
+    if (existingError) throw existingError
+    const position =
+      ((existing ?? []) as { position: number }[]).reduce(
+        (max, row) => Math.max(max, row.position),
+        0,
+      ) + 1
+
+    const { error } = await ctx.supabase.from('school_levels').insert({
+      school_id: ctx.schoolId,
+      cycle,
+      label,
+      position,
+      is_active: true,
+    })
+    if (error) throw error
+    revalidateSection(ctx, 'levels')
+    return { ok: 'levelAdded' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function toggleLevelAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  const denied = await ensureStaff(ctx)
+  if (denied) return denied
+
+  try {
+    const levelId = formValue(formData, 'levelId')
+    const currentlyActive = formValue(formData, 'isActive') === 'true'
+    const { error } = await ctx.supabase
+      .from('school_levels')
+      .update({ is_active: !currentlyActive })
+      .eq('id', levelId)
+      .eq('school_id', ctx.schoolId)
+    if (error) throw error
+    revalidateSection(ctx, 'levels')
+    return { ok: 'levelUpdated' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function deleteLevelAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  const denied = await ensureStaff(ctx)
+  if (denied) return denied
+
+  try {
+    const levelId = formValue(formData, 'levelId')
+    const { error } = await ctx.supabase
+      .from('school_levels')
+      .delete()
+      .eq('id', levelId)
+      .eq('school_id', ctx.schoolId)
+    if (error) throw error
+    revalidateSection(ctx, 'levels')
+    return { ok: 'levelDeleted' }
   } catch (error) {
     return errorState(error)
   }
