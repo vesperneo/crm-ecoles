@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:crm_ecoles_mobile/data/auth_service.dart';
 import 'package:crm_ecoles_mobile/data/school_repository.dart';
 import 'package:crm_ecoles_mobile/data/student_progress_repository.dart';
+import 'package:crm_ecoles_mobile/data/teacher_repository.dart';
 
 class FakeAuthService implements AuthService {
   FakeAuthService({this._session});
@@ -155,5 +156,127 @@ class FakeStudentProgressRepository implements StudentProgressRepository {
   ) async {
     if (error != null) throw error!;
     return absencesSummary;
+  }
+}
+
+TeacherClassSummary buildClass({
+  String id = 'class-1',
+  String name = '4AP A',
+  String cycle = 'primaire',
+  String level = '4AP',
+  String academicYearId = 'year-1',
+}) {
+  return TeacherClassSummary(
+    id: id,
+    name: name,
+    cycle: cycle,
+    level: level,
+    academicYearId: academicYearId,
+    yearLabel: '2026-2027',
+  );
+}
+
+EnrolledStudent buildEnrolledStudent({
+  String id = 's1',
+  String firstName = 'Lina',
+  String lastName = 'Benali',
+}) {
+  return EnrolledStudent(id: id, firstName: firstName, lastName: lastName);
+}
+
+class FakeTeacherRepository implements TeacherRepository {
+  List<TeacherClassSummary> classes = [];
+  List<EnrolledStudent> students = [];
+  List<ClassGradeRow> grades = [];
+  List<HomeworkRow> homework = [];
+  Object? error;
+
+  final List<Map<String, String>> attendanceCalls = [];
+  String? attendanceDate;
+  final List<Map<String, Object?>> gradeCalls = [];
+  final List<Map<String, Object?>> homeworkCalls = [];
+
+  @override
+  Future<List<TeacherClassSummary>> listClasses(String schoolId) async {
+    if (error != null) throw error!;
+    return classes;
+  }
+
+  @override
+  Future<List<EnrolledStudent>> listClassStudents(
+    String schoolId,
+    String classId,
+  ) async {
+    if (error != null) throw error!;
+    return students;
+  }
+
+  @override
+  Future<void> recordAttendance({
+    required String schoolId,
+    required String classId,
+    required String academicYearId,
+    required String date,
+    required Map<String, String> statuses,
+  }) async {
+    if (error != null) throw error!;
+    attendanceCalls.add(Map.of(statuses));
+    attendanceDate = date;
+  }
+
+  @override
+  Future<void> recordGrade({
+    required String schoolId,
+    required String classId,
+    required String academicYearId,
+    required String studentId,
+    required String subject,
+    required num value,
+    required num coefficient,
+    required int term,
+  }) async {
+    if (error != null) throw error!;
+    gradeCalls.add({
+      'studentId': studentId,
+      'subject': subject,
+      'value': value,
+      'coefficient': coefficient,
+      'term': term,
+    });
+  }
+
+  @override
+  Future<List<ClassGradeRow>> listClassGrades(
+    String schoolId,
+    String classId,
+  ) async {
+    if (error != null) throw error!;
+    return grades;
+  }
+
+  @override
+  Future<void> createHomework({
+    required String schoolId,
+    required String classId,
+    required String academicYearId,
+    required String title,
+    String? description,
+    String? dueDate,
+  }) async {
+    if (error != null) throw error!;
+    homeworkCalls.add({
+      'title': title,
+      'description': description,
+      'dueDate': dueDate,
+    });
+  }
+
+  @override
+  Future<List<HomeworkRow>> listClassHomework(
+    String schoolId,
+    String classId,
+  ) async {
+    if (error != null) throw error!;
+    return homework;
   }
 }

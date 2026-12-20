@@ -16,6 +16,7 @@ class HomeScreen extends StatelessWidget {
     required this.onSwitchSchool,
     this.onOpenChildren,
     this.onOpenSelf,
+    this.onOpenTeacher,
   });
 
   final SchoolSummary school;
@@ -25,6 +26,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onSwitchSchool;
   final VoidCallback? onOpenChildren;
   final VoidCallback? onOpenSelf;
+  final VoidCallback? onOpenTeacher;
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +35,10 @@ class HomeScreen extends StatelessWidget {
 
     final spaces = <Widget>[];
     if (roles.contains('enseignant')) {
-      // Teacher workspace lands with lot 3b task 4.
       spaces.add(_SpaceCard(
         icon: Icons.school_outlined,
         label: strings.t(Str.spaceTeacher),
+        onTap: onOpenTeacher,
       ));
     }
     if (roles.contains('parent')) {

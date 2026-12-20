@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'data/auth_service.dart';
 import 'data/school_repository.dart';
 import 'data/student_progress_repository.dart';
+import 'data/teacher_repository.dart';
 import 'l10n/strings.dart';
 import 'screens/children_screen.dart';
 import 'screens/config_missing_screen.dart';
@@ -13,6 +14,7 @@ import 'screens/language_toggle_button.dart';
 import 'screens/login_screen.dart';
 import 'screens/school_picker_screen.dart';
 import 'screens/student_progress_screen.dart';
+import 'screens/teacher_classes_screen.dart';
 import 'state/auth_controller.dart';
 import 'state/language_controller.dart';
 import 'state/school_selection_controller.dart';
@@ -37,6 +39,7 @@ class _CrmEcolesRootState extends State<CrmEcolesRoot> {
   AuthController? _auth;
   SchoolRepository? _schools;
   StudentProgressRepository? _progress;
+  TeacherRepository? _teacher;
 
   @override
   void initState() {
@@ -46,6 +49,7 @@ class _CrmEcolesRootState extends State<CrmEcolesRoot> {
       _auth = AuthController(SupabaseAuthService(client));
       _schools = SupabaseSchoolRepository(client);
       _progress = SupabaseStudentProgressRepository(client);
+      _teacher = SupabaseTeacherRepository(client);
     }
   }
 
@@ -66,6 +70,8 @@ class _CrmEcolesRootState extends State<CrmEcolesRoot> {
         if (_auth != null) ChangeNotifierProvider.value(value: _auth!),
         if (_progress != null)
           Provider<StudentProgressRepository>.value(value: _progress!),
+        if (_teacher != null)
+          Provider<TeacherRepository>.value(value: _teacher!),
       ],
       child: Consumer<LanguageController>(
         builder: (context, language, _) {
@@ -224,6 +230,13 @@ class _SchoolGateState extends State<SchoolGate> {
               );
             },
             onOpenSelf: () => _openSelf(context, selected.id, strings),
+            onOpenTeacher: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const TeacherClassesScreen(),
+                ),
+              );
+            },
           );
         }
 
