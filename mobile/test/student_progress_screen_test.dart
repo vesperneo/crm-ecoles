@@ -154,6 +154,49 @@ void main() {
     expect(find.text('Semestre 1'), findsOneWidget);
   });
 
+  testWidgets('timetable groups slots by day', (tester) async {
+    final repository = FakeStudentProgressRepository()
+      ..timetable = [
+        const TimetableSlot(
+          dayOfWeek: 1,
+          period: 1,
+          subject: 'Mathématiques',
+          room: 'S12',
+        ),
+        const TimetableSlot(
+          dayOfWeek: 1,
+          period: 2,
+          subject: 'Français',
+        ),
+        const TimetableSlot(
+          dayOfWeek: 3,
+          period: 1,
+          subject: 'Arabe',
+        ),
+      ];
+
+    await pumpProgress(tester, repository);
+
+    await tester.tap(find.text('Emploi du temps'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lundi'), findsOneWidget);
+    expect(find.text('Mercredi'), findsOneWidget);
+    expect(find.text('Période 1 — Mathématiques'), findsOneWidget);
+    expect(find.text('S12'), findsOneWidget);
+    expect(find.text('Période 2 — Français'), findsOneWidget);
+    expect(find.text('Période 1 — Arabe'), findsOneWidget);
+  });
+
+  testWidgets('timetable empty message', (tester) async {
+    await pumpProgress(tester, FakeStudentProgressRepository());
+
+    await tester.tap(find.text('Emploi du temps'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aucun emploi du temps.'), findsOneWidget);
+  });
+
   testWidgets('shows empty messages per tab', (tester) async {
     await pumpProgress(tester, FakeStudentProgressRepository());
 

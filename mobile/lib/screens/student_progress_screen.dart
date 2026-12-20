@@ -24,6 +24,7 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
   List<AbsenceRow>? _absences;
   List<GradeRow>? _grades;
   List<HomeworkRow>? _homework;
+  List<TimetableSlot>? _timetable;
   String? _yearId;
   bool _failed = false;
 
@@ -49,6 +50,7 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
       _absences = null;
       _grades = null;
       _homework = null;
+      _timetable = null;
       _yearId = null;
       _failed = false;
     });
@@ -59,6 +61,7 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
         _repository.listGrades(widget.student.id),
         _repository.listHomework(schoolId),
         _repository.currentYearId(schoolId),
+        _repository.listStudentTimetable(widget.student.id, schoolId),
       ]);
       if (!mounted) return;
       setState(() {
@@ -66,6 +69,7 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
         _grades = results[1] as List<GradeRow>;
         _homework = results[2] as List<HomeworkRow>;
         _yearId = results[3] as String?;
+        _timetable = results[4] as List<TimetableSlot>;
       });
       if (_yearId != null) {
         await _loadBulletin();
@@ -120,6 +124,7 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
       strings.t(Str.absencesTitle),
       strings.t(Str.gradesTitle),
       strings.t(Str.homeworkTitle),
+      strings.t(Str.timetableTitle),
       strings.t(Str.bulletinTitle),
     ];
 
@@ -185,9 +190,59 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
           itemBuilder: (homework) =>
               _HomeworkTile(homework: homework, strings: strings),
         );
+      case 3:
+        return _timetableBody(strings);
       default:
         return _bulletinBody(strings);
     }
+  }
+
+  Widget _timetableBody(Strings strings) {
+    final slots = _timetable;
+    if (slots == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (slots.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            strings.t(Str.timetableNoEntries),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    final byDay = <int, List<TimetableSlot>>{};
+    for (final slot in slots) {
+      byDay.putIfAbsent(slot.dayOfWeek, () => []).add(slot);
+    }
+    final days = byDay.keys.toList()..sort();
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        for (final day in days) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Text(
+              strings.dayLabel(day),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          for (final slot in byDay[day]!)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                '${strings.t(Str.timetablePeriod)} ${slot.period} — '
+                '${slot.subject}',
+              ),
+              subtitle: slot.room == null ? null : Text(slot.room!),
+            ),
+        ],
+      ],
+    );
   }
 
   Widget _bulletinBody(Strings strings) {

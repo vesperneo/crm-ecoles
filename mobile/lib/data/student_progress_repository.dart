@@ -79,6 +79,21 @@ class BulletinAbsences {
   final int justified;
 }
 
+/// One weekly timetable slot (day 1=Monday … 6=Saturday).
+class TimetableSlot {
+  const TimetableSlot({
+    required this.dayOfWeek,
+    required this.period,
+    required this.subject,
+    this.room,
+  });
+
+  final int dayOfWeek;
+  final int period;
+  final String subject;
+  final String? room;
+}
+
 /// Weighted overall average from per-subject summaries.
 /// Returns `null` when there is no grade at all.
 double? overallAverage(List<BulletinSubject> subjects) {
@@ -128,6 +143,13 @@ abstract class StudentProgressRepository {
   );
 
   Future<BulletinAbsences> bulletinAbsences(String studentId, String yearId);
+
+  /// Weekly timetable of the student's current class. RLS-filtered: a parent
+  /// only sees their child's class, a student only their own.
+  Future<List<TimetableSlot>> listStudentTimetable(
+    String studentId,
+    String schoolId,
+  );
 }
 
 class SupabaseStudentProgressRepository implements StudentProgressRepository {
@@ -309,5 +331,48 @@ class SupabaseStudentProgressRepository implements StudentProgressRepository {
       total: (row['total'] as num?)?.toInt() ?? 0,
       justified: (row['justified'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  @override
+  Future<List<TimetableSlot>> listStudentTimetable(
+    String studentId,
+    String schoolId,
+  ) async {
+    final yearId = await currentYearId(schoolId);
+
+    final enrollmentQuery = _client
+        .from('enrollments')
+        .select('class_id')
+        .eq('student_id', studentId)
+        .eq('school_id', schoolId);
+    final enrollments = await (yearId == null
+        ? enrollmentQuery
+        : enrollmentQuery.eq('academic_year_id', yearId));
+
+    final classIds = <String>[];
+    for (final row in enrollments) {
+      final classId = row['class_id'] as String?;
+      if (classId != null) classIds.add(classId);
+    }
+    if (classIds.isEmpty) return const [];
+
+    final rows = await _client
+        .from('timetable_entries')
+        .select('day_of_week, period, subject, room')
+        .eq('school_id', schoolId)
+        .inFilter('class_id', classIds)
+        .order('day_of_week')
+        .order('period');
+
+    return rows
+        .map(
+          (row) => TimetableSlot(
+            dayOfWeek: (row['day_of_week'] as num?)?.toInt() ?? 0,
+            period: (row['period'] as num?)?.toInt() ?? 0,
+            subject: (row['subject'] as String?) ?? '',
+            room: row['room'] as String?,
+          ),
+        )
+        .toList();
   }
 }

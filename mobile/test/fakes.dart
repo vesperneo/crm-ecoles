@@ -101,6 +101,7 @@ class FakeStudentProgressRepository implements StudentProgressRepository {
   List<BulletinSubject> subjects = [];
   BulletinAbsences absencesSummary =
       const BulletinAbsences(total: 0, justified: 0);
+  List<TimetableSlot> timetable = [];
   Object? error;
 
   @override
@@ -156,6 +157,15 @@ class FakeStudentProgressRepository implements StudentProgressRepository {
   ) async {
     if (error != null) throw error!;
     return absencesSummary;
+  }
+
+  @override
+  Future<List<TimetableSlot>> listStudentTimetable(
+    String studentId,
+    String schoolId,
+  ) async {
+    if (error != null) throw error!;
+    return timetable;
   }
 }
 

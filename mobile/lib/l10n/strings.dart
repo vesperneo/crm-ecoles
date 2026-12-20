@@ -75,6 +75,16 @@ enum Str {
   bulletinNoGrades,
   bulletinNoYear,
   semester,
+  // Timetable
+  timetableTitle,
+  timetableNoEntries,
+  timetablePeriod,
+  dayMonday,
+  dayTuesday,
+  dayWednesday,
+  dayThursday,
+  dayFriday,
+  daySaturday,
   // Teacher workspace
   teacherClassesTitle,
   noClasses,
@@ -166,6 +176,15 @@ const Map<Str, String> frStrings = {
   Str.bulletinNoGrades: 'Aucune note pour ce semestre.',
   Str.bulletinNoYear: 'Aucune année scolaire en cours pour cette école.',
   Str.semester: 'Semestre',
+  Str.timetableTitle: 'Emploi du temps',
+  Str.timetableNoEntries: 'Aucun emploi du temps.',
+  Str.timetablePeriod: 'Période',
+  Str.dayMonday: 'Lundi',
+  Str.dayTuesday: 'Mardi',
+  Str.dayWednesday: 'Mercredi',
+  Str.dayThursday: 'Jeudi',
+  Str.dayFriday: 'Vendredi',
+  Str.daySaturday: 'Samedi',
   Str.teacherClassesTitle: 'Classes',
   Str.noClasses: 'Aucune classe.',
   Str.classField: 'Classe',
@@ -256,6 +275,15 @@ const Map<Str, String> arStrings = {
   Str.bulletinNoGrades: 'لا توجد نقط في هذه الدورة.',
   Str.bulletinNoYear: 'لا توجد سنة دراسية الحالية في هذه المدرسة.',
   Str.semester: 'الدورة',
+  Str.timetableTitle: 'الجدول الزمني',
+  Str.timetableNoEntries: 'لا يوجد جدول زمني.',
+  Str.timetablePeriod: 'الفترة',
+  Str.dayMonday: 'الاثنين',
+  Str.dayTuesday: 'الثلاثاء',
+  Str.dayWednesday: 'الأربعاء',
+  Str.dayThursday: 'الخميس',
+  Str.dayFriday: 'الجمعة',
+  Str.daySaturday: 'السبت',
   Str.teacherClassesTitle: 'الأقسام',
   Str.noClasses: 'لا توجد أقسام.',
   Str.classField: 'القسم',
@@ -311,6 +339,26 @@ class Strings {
         return t(Str.roleEleve);
       default:
         return role;
+    }
+  }
+
+  /// Day name for `day_of_week` (1=Monday … 6=Saturday).
+  String dayLabel(int day) {
+    switch (day) {
+      case 1:
+        return t(Str.dayMonday);
+      case 2:
+        return t(Str.dayTuesday);
+      case 3:
+        return t(Str.dayWednesday);
+      case 4:
+        return t(Str.dayThursday);
+      case 5:
+        return t(Str.dayFriday);
+      case 6:
+        return t(Str.daySaturday);
+      default:
+        return '';
     }
   }
 }
