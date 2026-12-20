@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Flutter app: linted by `flutter analyze`, not eslint. Its build
+    // artifacts (mobile/build, mobile/.dart_tool) are generated JS bundles.
+    "mobile/**",
   ]),
 ]);
 
