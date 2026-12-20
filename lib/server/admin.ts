@@ -55,6 +55,21 @@ export async function getOrInviteUser(email: string): Promise<string> {
   return userId
 }
 
+export async function assertStudentInSchool(
+  schoolId: string,
+  studentId: string,
+): Promise<void> {
+  const admin = getAdmin()
+  const { data, error } = await admin
+    .from('students')
+    .select('id')
+    .eq('id', studentId)
+    .eq('school_id', schoolId)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('student_not_found')
+}
+
 type MembershipSchoolRow = {
   role: Role
   schools: { status: string } | { status: string }[] | null

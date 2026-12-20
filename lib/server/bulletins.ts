@@ -1,4 +1,8 @@
-import { assertActiveSchoolStaff, getAdmin } from './admin'
+import {
+  assertActiveSchoolStaff,
+  assertStudentInSchool,
+  getAdmin,
+} from './admin'
 
 export type GenerateBulletinInput = {
   studentId: string
@@ -45,21 +49,6 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100
 }
 
-async function assertStudentInSchool(
-  admin: ReturnType<typeof getAdmin>,
-  schoolId: string,
-  studentId: string,
-): Promise<void> {
-  const { data, error } = await admin
-    .from('students')
-    .select('id')
-    .eq('id', studentId)
-    .eq('school_id', schoolId)
-    .maybeSingle()
-  if (error) throw error
-  if (!data) throw new Error('student_not_found')
-}
-
 export async function generateBulletin(
   callerId: string,
   schoolId: string,
@@ -76,7 +65,7 @@ export async function generateBulletin(
   const term = parseTerm(input.term)
 
   const admin = getAdmin()
-  await assertStudentInSchool(admin, schoolId, studentId)
+  await assertStudentInSchool(schoolId, studentId)
 
   const { data: year, error: yearError } = await admin
     .from('academic_years')
@@ -194,7 +183,7 @@ export async function getBulletinSummary(
   const cleanTerm = parseTerm(term)
 
   const admin = getAdmin()
-  await assertStudentInSchool(admin, schoolId, cleanStudentId)
+  await assertStudentInSchool(schoolId, cleanStudentId)
 
   const { data: subjectsData, error: subjectsError } = await admin.rpc(
     'bulletin_subjects',
