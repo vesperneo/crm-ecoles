@@ -88,7 +88,8 @@
       "bulletins": "Bulletins",
       "invoices": "Factures",
       "payments": "Paiements",
-      "import": "Import"
+      "import": "Import",
+      "settings": "Réglages"
     },
     "select": "Sélectionner…",
     "methods": {
@@ -118,6 +119,7 @@
       "file_too_large": "Fichier trop volumineux : 200 lignes et 1 Mo maximum.",
       "empty_file": "Fichier vide.",
       "duplicate_row": "Doublon dans le fichier (même nom, prénom, date de naissance et niveau).",
+      "invalid_file": "Fichier invalide : PNG, JPEG ou WEBP uniquement, et fichier non vide.",
       "error": "Une erreur est survenue. Veuillez réessayer."
     },
     "success": {
@@ -134,7 +136,9 @@
       "bulletinGenerated": "Bulletin généré.",
       "bulletinValidated": "Bulletin validé.",
       "invoiceCreated": "Facture créée.",
-      "paymentRecorded": "Paiement enregistré."
+      "paymentRecorded": "Paiement enregistré.",
+      "settingsSaved": "Réglages enregistrés.",
+      "logoUploaded": "Logo mis à jour."
     },
     "students": {
       "title": "Élèves",
@@ -440,6 +444,25 @@
         "failed": "Lignes en erreur"
       },
       "noValidRows": "Aucune ligne valide à importer."
+    },
+    "settings": {
+      "title": "Réglages de l’école",
+      "subtitle": "Identité visuelle : nom, logo et couleur primaire.",
+      "profile": {
+        "title": "Profil de l’école",
+        "name": "Nom de l’école",
+        "color": "Couleur primaire",
+        "submit": "Enregistrer",
+        "pending": "Enregistrement…"
+      },
+      "logo": {
+        "title": "Logo",
+        "hint": "PNG, JPEG ou WEBP — 1 Mo maximum.",
+        "file": "Fichier du logo",
+        "submit": "Téléverser le logo",
+        "pending": "Téléversement…",
+        "noLogo": "Aucun logo pour le moment."
+      }
     }
   }
 }

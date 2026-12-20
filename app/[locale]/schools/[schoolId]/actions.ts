@@ -23,6 +23,11 @@ import { recordGrade } from '@/lib/server/grades'
 import { createInvoice } from '@/lib/server/invoices'
 import { convertLead } from '@/lib/server/leads'
 import { recordPayment, type PaymentMethod } from '@/lib/server/payments'
+import {
+  MAX_LOGO_SIZE,
+  updateSchoolProfile,
+  uploadSchoolLogo,
+} from '@/lib/server/school_settings'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { addGuardian, createStudent } from '@/lib/server/students'
 
@@ -40,6 +45,8 @@ const KNOWN_ERRORS = new Set([
   'bulletin_not_found',
   'no_entries',
   'invoice_not_found',
+  'invalid_file',
+  'file_too_large',
 ])
 
 type ActionContext = {
@@ -663,5 +670,51 @@ export async function confirmImportAction(
     results,
     importedCount,
     failedCount: results.length - importedCount,
+  }
+}
+
+export async function updateSchoolProfileAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    await updateSchoolProfile(ctx.userId, ctx.schoolId, {
+      name: formValue(formData, 'name'),
+      primaryColor: formValue(formData, 'primaryColor'),
+    })
+    revalidateSection(ctx, 'settings')
+    return { ok: 'settingsSaved' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function uploadSchoolLogoAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const file = formData.get('file')
+    if (!(file instanceof File)) return { error: 'invalid_file' }
+    if (file.size === 0) return { error: 'invalid_file' }
+    if (file.size > MAX_LOGO_SIZE) return { error: 'file_too_large' }
+
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    await uploadSchoolLogo(ctx.userId, ctx.schoolId, {
+      bytes,
+      contentType: file.type,
+    })
+    revalidateSection(ctx, 'settings')
+    return { ok: 'logoUploaded' }
+  } catch (error) {
+    return errorState(error)
   }
 }

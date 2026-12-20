@@ -50,6 +50,7 @@ test('la direction téléverse le logo de son école', async () => {
     .from('school-assets')
     .download(`${A}/logo`)
   expect(error).toBeNull()
+  if (!object) throw new Error('download failed')
   expect(new Uint8Array(await object.arrayBuffer())).toEqual(pngBytes)
 })
 

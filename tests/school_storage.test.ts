@@ -42,6 +42,7 @@ test('la direction téléverse le logo de son école', async () => {
     .from('school-assets')
     .download(`${A}/logo.png`)
   expect(downloadError).toBeNull()
+  if (!data) throw new Error('download failed')
   expect(Buffer.from(await data.arrayBuffer()).toString()).toBe(
     'fake-png-content-for-tests',
   )
@@ -57,6 +58,7 @@ test('le logo est lisible publiquement', async () => {
   const { data } = dirA.client.storage
     .from('school-assets')
     .getPublicUrl(path)
+  if (!data) throw new Error('public url missing')
   const response = await fetch(data.publicUrl)
   expect(response.status).toBe(200)
   expect(await response.text()).toBe('fake-png-content-for-tests')
@@ -83,6 +85,7 @@ test('le service_role remplace un logo (upsert)', async () => {
   const { data } = await admin.storage
     .from('school-assets')
     .download(path)
+  if (!data) throw new Error('download failed')
   expect(Buffer.from(await data.arrayBuffer()).toString()).toBe('second')
 })
 

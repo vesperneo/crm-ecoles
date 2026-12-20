@@ -16,7 +16,7 @@ const ALLOWED_CONTENT_TYPES = new Set([
   'image/webp',
 ])
 
-const MAX_LOGO_SIZE = 1_000_000
+export const MAX_LOGO_SIZE = 1_000_000
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
 

@@ -19,6 +19,7 @@ type Section =
   | 'invoices'
   | 'payments'
   | 'import'
+  | 'settings'
 
 export async function SchoolShell({
   locale,
@@ -97,6 +98,15 @@ export async function SchoolShell({
       label: t.nav.import,
     },
   ]
+
+  // School settings (branding) are direction-only.
+  if (school.roles.includes('direction')) {
+    nav.push({
+      key: 'settings',
+      href: `/${locale}/schools/${schoolId}/settings`,
+      label: t.nav.settings,
+    })
+  }
 
   return (
     <main
