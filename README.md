@@ -33,7 +33,7 @@ npx tsc --noEmit   # typecheck
 npm test           # vitest run (fichiers séquentiels — voir ci-dessous)
 ```
 
-Les tests tournent en séquentiel (`vitest.config.ts`) : la suite crée ~80 utilisateurs d'auth par run ; en parallèle, le projet Supabase hébergé atteint son rate limit d'auth.
+Les tests tournent en séquentiel (`vitest.config.ts`) : la suite crée ~80 utilisateurs d'auth par run ; en parallèle, le projet Supabase hébergé atteint son rate limit d'auth. Si un run complet échoue avec « Request rate limit reached », le quota doit récupérer (quelques minutes de repos) : relancer plus tard, ou lancer les fichiers isolément (`npx vitest run tests/<fichier>.test.ts`). Une base Supabase locale (`supabase start`, Docker) supprimerait cette contrainte — pivot à envisager pour la CI.
 
 ## Migrations
 
