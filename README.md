@@ -53,4 +53,4 @@ node scripts/apply-migration.mjs supabase/migrations/000X_nom.sql
 
 - `docs/superpowers/specs/` — document de conception.
 - `docs/superpowers/plans/` — plans par lot (TDD : test rouge → migration → lib → vert → commit).
-- Avancement : lot 1 (socle, rôles, sécurité) ✓ · lot 2 (élèves, familles, classes, admissions + web) ✓ · lot 3a (absences, notes, devoirs, bulletins + web) ✓ · lot 3b (application Flutter — SDK à installer) · lot 4 (frais, reçus, abonnements, import Excel).
+- Avancement : lots 1–9 ✓ (socle multi-écoles + sécurité, élèves/familles/classes/admissions, absences/notes/devoirs/bulletins, application Flutter parents et enseignants, frais/reçus/abonnements/import Excel, comptabilité, conformité technique, réglages école, emploi du temps web + mobile, affectations enseignants, onboarding personnel) · lot 10 ✓ (niveaux configurables par école + cycle maternelle) · lot 11 ✓ (compétences maternelle : catalogue web, saisie mobile enseignant, bulletin maternelle + vue parent par compétences).
