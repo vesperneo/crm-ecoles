@@ -33,11 +33,18 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
   bool _bulletinLoading = false;
   bool _bulletinFailed = false;
 
+  // Maternelle (lot 11d): competency levels replace /20 grades.
+  List<MaternelleProgressRow>? _competencies;
+  bool _competenciesLoading = false;
+  bool _competenciesFailed = false;
+
   StudentProgressRepository get _repository =>
       context.read<StudentProgressRepository>();
 
   String get _schoolId =>
       context.read<SchoolSelectionController>().selected?.id ?? '';
+
+  bool get _isMaternelle => widget.student.isMaternelle;
 
   @override
   void initState() {
@@ -53,6 +60,8 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
       _timetable = null;
       _yearId = null;
       _failed = false;
+      _competencies = null;
+      _competenciesFailed = false;
     });
     try {
       final schoolId = _schoolId;
@@ -72,10 +81,53 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
         _timetable = results[4] as List<TimetableSlot>;
       });
       if (_yearId != null) {
-        await _loadBulletin();
+        if (_isMaternelle) {
+          await _loadMaternelle();
+        } else {
+          await _loadBulletin();
+        }
       }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  /// Maternelle competencies with assessed levels + absences for the
+  /// selected term (lot 11d). Only loaded for `cycle == 'maternelle'`
+  /// children; their bulletin has no /20 subjects.
+  Future<void> _loadMaternelle() async {
+    final yearId = _yearId;
+    if (yearId == null) return;
+    setState(() {
+      _competencies = null;
+      _subjects = null;
+      _bulletinAbsences = null;
+      _competenciesLoading = true;
+      _competenciesFailed = false;
+    });
+    try {
+      final results = await Future.wait([
+        _repository.listMaternelleProgress(
+          _schoolId,
+          widget.student.id,
+          yearId,
+          _term,
+        ),
+        _repository.bulletinAbsences(widget.student.id, yearId),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _competencies = results[0] as List<MaternelleProgressRow>;
+        _bulletinAbsences = results[1] as BulletinAbsences;
+        _competenciesLoading = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _competenciesLoading = false;
+          _competenciesFailed = true;
+        });
+      }
     }
   }
 
@@ -112,7 +164,11 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
   void _selectTerm(int term) {
     if (_term == term) return;
     setState(() => _term = term);
-    _loadBulletin();
+    if (_isMaternelle) {
+      _loadMaternelle();
+    } else {
+      _loadBulletin();
+    }
   }
 
   @override
@@ -122,7 +178,9 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
 
     final tabs = [
       strings.t(Str.absencesTitle),
-      strings.t(Str.gradesTitle),
+      // Maternelle children are assessed by competencies, not /20 grades
+      // (lot 11d) — the tab shows the competency catalog with levels.
+      _isMaternelle ? strings.t(Str.competenciesTitle) : strings.t(Str.gradesTitle),
       strings.t(Str.homeworkTitle),
       strings.t(Str.timetableTitle),
       strings.t(Str.bulletinTitle),
@@ -178,6 +236,7 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
           ),
         );
       case 1:
+        if (_isMaternelle) return _competenciesBody(strings);
         return _SimpleListBody(
           items: _grades,
           emptyMessage: strings.t(Str.noGrades),
@@ -245,6 +304,67 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
     );
   }
 
+  /// Maternelle competencies grouped by domain with assessed levels
+  /// (lot 11d), for the selected term.
+  Widget _competenciesBody(Strings strings) {
+    if (_competenciesLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_competenciesFailed) {
+      return _ErrorBody(strings: strings, onRetry: _loadMaternelle);
+    }
+    final rows = _competencies;
+    if (rows == null) {
+      // Year not loaded yet or no current year: nothing to assess.
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            strings.t(Str.bulletinNoYear),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    if (rows.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            strings.t(Str.maternelleNoCompetencies),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    final byDomain = <String, List<MaternelleProgressRow>>{};
+    for (final row in rows) {
+      byDomain.putIfAbsent(row.domain, () => []).add(row);
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        for (final entry in byDomain.entries) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Text(
+              entry.key,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          for (final row in entry.value)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(row.label),
+              trailing: _LevelPill(level: row.level, strings: strings),
+            ),
+        ],
+      ],
+    );
+  }
+
   Widget _bulletinBody(Strings strings) {
     final yearId = _yearId;
     if (yearId == null && !_failed) {
@@ -292,6 +412,8 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
   }
 
   Widget _bulletinContent(Strings strings) {
+    if (_isMaternelle) return _maternelleBulletinContent(strings);
+
     final subjects = _subjects ?? const [];
     final absences = _bulletinAbsences ??
         const BulletinAbsences(total: 0, justified: 0);
@@ -334,6 +456,87 @@ class _StudentProgressScreenState extends State<StudentProgressScreen> {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       ],
+    );
+  }
+
+  /// Maternelle bulletin: competencies by domain + absences, no /20 average
+  /// (lot 11d). Shares the term selector and loading state with [_bulletinBody].
+  Widget _maternelleBulletinContent(Strings strings) {
+    final rows = _competencies ?? const [];
+    final absences =
+        _bulletinAbsences ?? const BulletinAbsences(total: 0, justified: 0);
+
+    final byDomain = <String, List<MaternelleProgressRow>>{};
+    for (final row in rows) {
+      byDomain.putIfAbsent(row.domain, () => []).add(row);
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          strings.t(Str.bulletinCompetencies),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        if (rows.isEmpty)
+          Text(strings.t(Str.bulletinNoGrades))
+        else
+          for (final entry in byDomain.entries) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Text(
+                entry.key,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            for (final row in entry.value)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(row.label),
+                trailing: _LevelPill(level: row.level, strings: strings),
+              ),
+          ],
+        const SizedBox(height: 16),
+        Text(
+          '${strings.t(Str.bulletinAbsences)} : ${absences.total} '
+          '(${strings.t(Str.bulletinJustified)} : ${absences.justified})',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ],
+    );
+  }
+}
+
+/// Read-only acquisition-level pill for maternelle competencies (lot 11d).
+class _LevelPill extends StatelessWidget {
+  const _LevelPill({required this.level, required this.strings});
+
+  final AcquisitionLevel? level;
+  final Strings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = switch (level) {
+      AcquisitionLevel.a => strings.t(Str.levelA),
+      AcquisitionLevel.eca => strings.t(Str.levelEca),
+      AcquisitionLevel.na => strings.t(Str.levelNa),
+      null => strings.t(Str.levelNotAssessed),
+    };
+    final color = switch (level) {
+      AcquisitionLevel.a => theme.colorScheme.primaryContainer,
+      AcquisitionLevel.eca => theme.colorScheme.tertiaryContainer,
+      _ => theme.colorScheme.surfaceContainerHighest,
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(label, style: theme.textTheme.labelSmall),
     );
   }
 }

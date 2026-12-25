@@ -1,3 +1,4 @@
+import type { AcquisitionLevel } from '../maternelle'
 import {
   assertActiveSchoolStaff,
   assertStudentInSchool,
@@ -27,6 +28,27 @@ export type BulletinSummary = {
   absences: BulletinAbsences
 }
 
+/** One active maternelle competency with the student's assessed level. */
+export type MaternelleCompetencyRow = {
+  competencyId: string
+  domain: string
+  label: string
+  level: AcquisitionLevel | null
+}
+
+/**
+ * Maternelle bulletin summary (lot 11d): the school's active competency
+ * catalog merged with the student's assessed levels for the term. Competencies
+ * without an assessment carry `level: null` (« non évalué »). No /20 average —
+ * maternelle is assessed by acquisition levels, not grades (ADR lot 11).
+ */
+export type MaternelleBulletinSummary = {
+  competencies: MaternelleCompetencyRow[]
+  assessedCount: number
+  totalCount: number
+  absences: BulletinAbsences
+}
+
 type SubjectRpcRow = {
   subject: string
   average: number | string
@@ -35,6 +57,10 @@ type SubjectRpcRow = {
 }
 
 type AbsencesRpcRow = { total: number; justified: number }
+
+type CompetencyRow = { id: string; domain: string; label: string }
+
+type AssessmentRow = { competency_id: string; level: AcquisitionLevel }
 
 function clean(value: string | null | undefined): string {
   return (value ?? '').trim()
@@ -225,6 +251,95 @@ export async function getBulletinSummary(
       coefficientTotal > 0
         ? round2(weighted / coefficientTotal)
         : null,
+    absences: {
+      total: Number(absencesRow?.total ?? 0),
+      justified: Number(absencesRow?.justified ?? 0),
+    },
+  }
+}
+
+/**
+ * Maternelle bulletin summary (lot 11d). Same staff gate as
+ * `getBulletinSummary`, but the summary is the school's active competency
+ * catalog merged with the student's assessed levels — no /20 average.
+ * Refuses non-maternelle students (`not_maternelle`).
+ */
+export async function getMaternelleBulletinSummary(
+  callerId: string,
+  schoolId: string,
+  studentId: string,
+  academicYearId: string,
+  term: number,
+): Promise<MaternelleBulletinSummary> {
+  await assertActiveSchoolStaff(callerId, schoolId, [
+    'direction',
+    'secretariat',
+    'enseignant',
+  ])
+
+  const cleanStudentId = clean(studentId)
+  const cleanYearId = clean(academicYearId)
+  if (!cleanStudentId || !cleanYearId) throw new Error('invalid')
+  const cleanTerm = parseTerm(term)
+
+  const admin = getAdmin()
+  await assertStudentInSchool(schoolId, cleanStudentId)
+
+  const { data: studentData, error: studentError } = await admin
+    .from('students')
+    .select('cycle')
+    .eq('id', cleanStudentId)
+    .eq('school_id', schoolId)
+    .maybeSingle()
+  if (studentError) throw studentError
+  if (studentData?.cycle !== 'maternelle') throw new Error('not_maternelle')
+
+  const { data: competenciesData, error: competenciesError } = await admin
+    .from('maternelle_competencies')
+    .select('id, domain, label')
+    .eq('school_id', schoolId)
+    .eq('is_active', true)
+    .order('domain')
+    .order('position')
+  if (competenciesError) throw competenciesError
+
+  const { data: assessmentsData, error: assessmentsError } = await admin
+    .from('maternelle_assessments')
+    .select('competency_id, level')
+    .eq('school_id', schoolId)
+    .eq('student_id', cleanStudentId)
+    .eq('academic_year_id', cleanYearId)
+    .eq('term', cleanTerm)
+  if (assessmentsError) throw assessmentsError
+
+  const levels = new Map<string, AcquisitionLevel>()
+  for (const row of (assessmentsData ?? []) as AssessmentRow[]) {
+    levels.set(row.competency_id, row.level)
+  }
+
+  const competencies: MaternelleCompetencyRow[] = (
+    (competenciesData ?? []) as CompetencyRow[]
+  ).map((row) => ({
+    competencyId: row.id,
+    domain: row.domain,
+    label: row.label,
+    level: levels.get(row.id) ?? null,
+  }))
+
+  const { data: absencesData, error: absencesError } = await admin.rpc(
+    'bulletin_absences',
+    { p_student: cleanStudentId, p_year: cleanYearId },
+  )
+  if (absencesError) throw absencesError
+
+  const absencesRow = ((absencesData ?? []) as AbsencesRpcRow[])[0]
+
+  return {
+    competencies,
+    assessedCount: competencies.filter(
+      (competency) => competency.level !== null,
+    ).length,
+    totalCount: competencies.length,
     absences: {
       total: Number(absencesRow?.total ?? 0),
       justified: Number(absencesRow?.justified ?? 0),

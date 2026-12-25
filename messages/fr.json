@@ -422,7 +422,21 @@
         "absencesTotal": "Total",
         "absencesJustified": "Justifiées",
         "noGrades": "Aucune note pour ce semestre.",
-        "noOverall": "—"
+        "noOverall": "—",
+        "maternelle": {
+          "title": "Compétences (maternelle)",
+          "domain": "Domaine",
+          "competency": "Compétence",
+          "level": "Niveau",
+          "levels": {
+            "na": "Non acquis",
+            "eca": "En cours d'acquisition",
+            "a": "Acquis"
+          },
+          "notAssessed": "Non évalué",
+          "noCompetencies": "Aucune compétence active dans le catalogue de l'école.",
+          "assessedCount": "Compétences évaluées"
+        }
       }
     },
     "invoices": {

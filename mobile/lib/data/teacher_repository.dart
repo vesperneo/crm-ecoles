@@ -1,6 +1,18 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'student_progress_repository.dart' show HomeworkRow, TimetableSlot;
+import 'student_progress_repository.dart'
+    show
+        AcquisitionLevel,
+        acquisitionLevelDbValue,
+        acquisitionLevelFromValue,
+        HomeworkRow,
+        TimetableSlot;
+
+// Lot 11d: `AcquisitionLevel` and its helpers now live in
+// `student_progress_repository.dart` (shared with the parent progress view);
+// re-exported here so teacher-side imports keep working.
+export 'student_progress_repository.dart'
+    show AcquisitionLevel, acquisitionLevelDbValue, acquisitionLevelFromValue;
 
 class TeacherClassSummary {
   const TeacherClassSummary({
@@ -48,29 +60,6 @@ class ClassGradeRow {
   final num value;
   final num coefficient;
   final int term;
-}
-
-/// Maternelle acquisition level (lot 11c): non acquis / en cours / acquis.
-enum AcquisitionLevel { na, eca, a }
-
-const Map<AcquisitionLevel, String> _acquisitionLevelDbValues = {
-  AcquisitionLevel.na: 'na',
-  AcquisitionLevel.eca: 'eca',
-  AcquisitionLevel.a: 'a',
-};
-
-String acquisitionLevelDbValue(AcquisitionLevel level) =>
-    _acquisitionLevelDbValues[level]!;
-
-AcquisitionLevel acquisitionLevelFromValue(String value) {
-  switch (value) {
-    case 'eca':
-      return AcquisitionLevel.eca;
-    case 'a':
-      return AcquisitionLevel.a;
-    default:
-      return AcquisitionLevel.na;
-  }
 }
 
 class MaternelleCompetency {

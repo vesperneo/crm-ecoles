@@ -1,7 +1,11 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import type { Locale } from '@/lib/schools'
-import { getBulletinSummary } from '@/lib/server/bulletins'
+import {
+  getBulletinSummary,
+  getMaternelleBulletinSummary,
+  type MaternelleCompetencyRow,
+} from '@/lib/server/bulletins'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { cardClass, inputClass, labelClass } from '@/lib/ui'
 import ar from '@/messages/ar.json'
@@ -30,10 +34,22 @@ type BulletinRow = {
   term: number
   status: string
   students:
-    | { first_name: string; last_name: string }
-    | { first_name: string; last_name: string }[]
+    | { first_name: string; last_name: string; cycle: string }
+    | { first_name: string; last_name: string; cycle: string }[]
     | null
 }
+
+type BulletinDetail =
+  | {
+      bulletin: BulletinRow
+      kind: 'grades'
+      summary: Awaited<ReturnType<typeof getBulletinSummary>>
+    }
+  | {
+      bulletin: BulletinRow
+      kind: 'maternelle'
+      summary: Awaited<ReturnType<typeof getMaternelleBulletinSummary>>
+    }
 
 function termLabel(
   terms: { '1': string; '2': string },
@@ -42,6 +58,57 @@ function termLabel(
   if (term === 1) return terms['1']
   if (term === 2) return terms['2']
   return String(term)
+}
+
+function studentOf(bulletin: BulletinRow) {
+  return Array.isArray(bulletin.students)
+    ? bulletin.students[0]
+    : bulletin.students
+}
+
+/**
+ * Groups competency rows by domain, preserving catalog order (the query is
+ * ordered by domain, then position — same-domain rows are contiguous).
+ */
+function groupByDomain(
+  rows: MaternelleCompetencyRow[],
+): { domain: string; rows: MaternelleCompetencyRow[] }[] {
+  const groups: { domain: string; rows: MaternelleCompetencyRow[] }[] = []
+  for (const row of rows) {
+    const last = groups[groups.length - 1]
+    if (last && last.domain === row.domain) last.rows.push(row)
+    else groups.push({ domain: row.domain, rows: [row] })
+  }
+  return groups
+}
+
+/** Acquisition-level badge for the maternelle bulletin (lot 11d). */
+function LevelBadge({
+  level,
+  labels,
+  notAssessedLabel,
+}: {
+  level: string | null
+  labels: Record<string, string>
+  notAssessedLabel: string
+}) {
+  const base = 'rounded-full px-3 py-1 text-xs font-medium'
+  if (level === null) {
+    return (
+      <span
+        className={`${base} bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400`}
+      >
+        {notAssessedLabel}
+      </span>
+    )
+  }
+  const className =
+    level === 'a'
+      ? `${base} bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300`
+      : level === 'eca'
+        ? `${base} bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300`
+        : `${base} bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300`
+  return <span className={className}>{labels[level] ?? level}</span>
 }
 
 export default async function BulletinsPage({
@@ -82,7 +149,7 @@ export default async function BulletinsPage({
   const { data: bulletinData, error: bulletinError } = await supabase
     .from('bulletins')
     .select(
-      'id, student_id, academic_year_id, term, status, students(first_name, last_name)',
+      'id, student_id, academic_year_id, term, status, students(first_name, last_name, cycle)',
     )
     .eq('school_id', schoolId)
     .order('created_at', { ascending: false })
@@ -93,16 +160,13 @@ export default async function BulletinsPage({
   const students = (studentData ?? []) as unknown as StudentRow[]
   const bulletins = (bulletinData ?? []) as unknown as BulletinRow[]
 
-  let detail: {
-    bulletin: BulletinRow
-    summary: Awaited<ReturnType<typeof getBulletinSummary>>
-  } | null = null
+  let detail: BulletinDetail | null = null
 
   if (viewId) {
     const { data: detailData, error: detailError } = await supabase
       .from('bulletins')
       .select(
-        'id, student_id, academic_year_id, term, status, students(first_name, last_name)',
+        'id, student_id, academic_year_id, term, status, students(first_name, last_name, cycle)',
       )
       .eq('id', viewId)
       .eq('school_id', schoolId)
@@ -111,23 +175,39 @@ export default async function BulletinsPage({
     if (!detailData) notFound()
 
     const bulletin = detailData as unknown as BulletinRow
-    const summary = await getBulletinSummary(
-      user.id,
-      schoolId,
-      bulletin.student_id,
-      bulletin.academic_year_id,
-      bulletin.term,
-    )
-    detail = { bulletin, summary }
+    // Maternelle students are assessed by competency levels, not /20 grades
+    // (ADR lot 11) — their bulletin summary is rendered differently.
+    detail =
+      studentOf(bulletin)?.cycle === 'maternelle'
+        ? {
+            bulletin,
+            kind: 'maternelle',
+            summary: await getMaternelleBulletinSummary(
+              user.id,
+              schoolId,
+              bulletin.student_id,
+              bulletin.academic_year_id,
+              bulletin.term,
+            ),
+          }
+        : {
+            bulletin,
+            kind: 'grades',
+            summary: await getBulletinSummary(
+              user.id,
+              schoolId,
+              bulletin.student_id,
+              bulletin.academic_year_id,
+              bulletin.term,
+            ),
+          }
   }
 
   const yearLabel = (yearId: string): string =>
     years.find((candidate) => candidate.id === yearId)?.label ?? '—'
 
   const studentName = (bulletin: BulletinRow): string => {
-    const student = Array.isArray(bulletin.students)
-      ? bulletin.students[0]
-      : bulletin.students
+    const student = studentOf(bulletin)
     return student ? `${student.last_name} ${student.first_name}` : '—'
   }
 
@@ -173,64 +253,125 @@ export default async function BulletinsPage({
               </span>
             </div>
 
-            {detail.summary.subjects.length > 0 ? (
-              <table className="mt-5 w-full text-sm">
-                <thead>
-                  <tr className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                    <th className="py-2 text-start font-medium">
-                      {t.bulletins.detail.subject}
-                    </th>
-                    <th className="py-2 text-start font-medium">
-                      {t.bulletins.detail.average}
-                    </th>
-                    <th className="py-2 text-start font-medium">
-                      {t.bulletins.detail.coefficient}
-                    </th>
-                    <th className="py-2 text-start font-medium">
-                      {t.bulletins.detail.gradesCount}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-                  {detail.summary.subjects.map((subject) => (
-                    <tr key={subject.subject}>
-                      <td className="py-2 text-zinc-800 dark:text-zinc-200">
-                        {subject.subject}
-                      </td>
-                      <td className="py-2 text-zinc-800 dark:text-zinc-200">
-                        {subject.average}
-                      </td>
-                      <td className="py-2 text-zinc-800 dark:text-zinc-200">
-                        {subject.coefficientSum}
-                      </td>
-                      <td className="py-2 text-zinc-800 dark:text-zinc-200">
-                        {subject.gradesCount}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p className="mt-5 text-sm text-zinc-500 dark:text-zinc-400">
-                {t.bulletins.detail.noGrades}
-              </p>
-            )}
+            {detail.kind === 'maternelle' ? (
+              <>
+                {detail.summary.competencies.length > 0 ? (
+                  <div className="mt-5 space-y-5">
+                    {groupByDomain(detail.summary.competencies).map(
+                      (group) => (
+                        <div key={group.domain}>
+                          <h4 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                            {group.domain}
+                          </h4>
+                          <table className="mt-1 w-full text-sm">
+                            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+                              {group.rows.map((row) => (
+                                <tr key={row.competencyId}>
+                                  <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                                    {row.label}
+                                  </td>
+                                  <td className="py-2 text-end">
+                                    <LevelBadge
+                                      level={row.level}
+                                      labels={
+                                        t.bulletins.detail.maternelle.levels
+                                      }
+                                      notAssessedLabel={
+                                        t.bulletins.detail.maternelle
+                                          .notAssessed
+                                      }
+                                    />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ),
+                    )}
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                      {t.bulletins.detail.maternelle.assessedCount} :{' '}
+                      {detail.summary.assessedCount}/
+                      {detail.summary.totalCount}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-5 text-sm text-zinc-500 dark:text-zinc-400">
+                    {t.bulletins.detail.maternelle.noCompetencies}
+                  </p>
+                )}
 
-            <div className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
-              <p className="text-zinc-700 dark:text-zinc-300">
-                {t.bulletins.detail.overall} :{' '}
-                <span className="font-semibold text-zinc-950 dark:text-white">
-                  {detail.summary.overallAverage ??
-                    t.bulletins.detail.noOverall}
-                </span>
-              </p>
-              <p className="text-zinc-700 dark:text-zinc-300">
-                {t.bulletins.detail.absences} :{' '}
-                {detail.summary.absences.total} (
-                {t.bulletins.detail.absencesJustified} :{' '}
-                {detail.summary.absences.justified})
-              </p>
-            </div>
+                <div className="mt-4 text-sm">
+                  <p className="text-zinc-700 dark:text-zinc-300">
+                    {t.bulletins.detail.absences} :{' '}
+                    {detail.summary.absences.total} (
+                    {t.bulletins.detail.absencesJustified} :{' '}
+                    {detail.summary.absences.justified})
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                {detail.summary.subjects.length > 0 ? (
+                  <table className="mt-5 w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                        <th className="py-2 text-start font-medium">
+                          {t.bulletins.detail.subject}
+                        </th>
+                        <th className="py-2 text-start font-medium">
+                          {t.bulletins.detail.average}
+                        </th>
+                        <th className="py-2 text-start font-medium">
+                          {t.bulletins.detail.coefficient}
+                        </th>
+                        <th className="py-2 text-start font-medium">
+                          {t.bulletins.detail.gradesCount}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+                      {detail.summary.subjects.map((subject) => (
+                        <tr key={subject.subject}>
+                          <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                            {subject.subject}
+                          </td>
+                          <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                            {subject.average}
+                          </td>
+                          <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                            {subject.coefficientSum}
+                          </td>
+                          <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                            {subject.gradesCount}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p className="mt-5 text-sm text-zinc-500 dark:text-zinc-400">
+                    {t.bulletins.detail.noGrades}
+                  </p>
+                )}
+
+                <div className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                  <p className="text-zinc-700 dark:text-zinc-300">
+                    {t.bulletins.detail.overall} :{' '}
+                    <span className="font-semibold text-zinc-950 dark:text-white">
+                      {detail.summary.overallAverage ??
+                        t.bulletins.detail.noOverall}
+                    </span>
+                  </p>
+                  <p className="text-zinc-700 dark:text-zinc-300">
+                    {t.bulletins.detail.absences} :{' '}
+                    {detail.summary.absences.total} (
+                    {t.bulletins.detail.absencesJustified} :{' '}
+                    {detail.summary.absences.justified})
+                  </p>
+                </div>
+              </>
+            )}
 
             {detail.bulletin.status === 'draft' ? (
               <div className="mt-4 w-full sm:w-64">

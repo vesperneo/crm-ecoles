@@ -422,7 +422,21 @@
         "absencesTotal": "المجموع",
         "absencesJustified": "المبرَّرة",
         "noGrades": "لا توجد نقط في هذه الدورة.",
-        "noOverall": "—"
+        "noOverall": "—",
+        "maternelle": {
+          "title": "الكفاءات (الروض)",
+          "domain": "المجال",
+          "competency": "الكفاءة",
+          "level": "المستوى",
+          "levels": {
+            "na": "غير مُتَحقَّق",
+            "eca": "في طور الاكتساب",
+            "a": "مُتَحقَّق"
+          },
+          "notAssessed": "غير مُقيَّم",
+          "noCompetencies": "لا توجد كفاءات نشطة في كتالوج المدرسة.",
+          "assessedCount": "الكفاءات المُقيَّمة"
+        }
       }
     },
     "invoices": {

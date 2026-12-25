@@ -233,4 +233,79 @@ void main() {
     expect(find.text('Une erreur est survenue.'), findsOneWidget);
     expect(find.text('Réessayer'), findsOneWidget);
   });
+
+  testWidgets(
+    'maternelle child shows competencies with levels instead of grades',
+    (tester) async {
+      final repository = FakeStudentProgressRepository()
+        ..maternelleProgress = [
+          const MaternelleProgressRow(
+            domain: 'Langage oral',
+            label: 'Comprendre une consigne',
+            level: AcquisitionLevel.a,
+          ),
+          const MaternelleProgressRow(
+            domain: 'Langage oral',
+            label: 'Exprimer ses besoins',
+          ),
+          const MaternelleProgressRow(
+            domain: 'Nombre',
+            label: 'Compter les objets',
+            level: AcquisitionLevel.eca,
+          ),
+        ];
+
+      await pumpProgress(
+        tester,
+        repository,
+        student: buildChild(cycle: 'maternelle', level: 'GS'),
+      );
+
+      // The grades tab is renamed for maternelle children.
+      expect(find.text('Notes'), findsNothing);
+      await tester.tap(find.text('Compétences'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Langage oral'), findsOneWidget);
+      expect(find.text('Nombre'), findsOneWidget);
+      expect(find.text('Comprendre une consigne'), findsOneWidget);
+      expect(find.text('Exprimer ses besoins'), findsOneWidget);
+      expect(find.text('Compter les objets'), findsOneWidget);
+      expect(find.text('Acquis'), findsOneWidget);
+      expect(find.text('En cours'), findsOneWidget);
+      expect(find.text('Non évalué'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'maternelle bulletin shows competencies and absences, no average',
+    (tester) async {
+      final repository = FakeStudentProgressRepository()
+        ..maternelleProgress = [
+          const MaternelleProgressRow(
+            domain: 'Motricité',
+            label: 'Coordonner ses mouvements',
+            level: AcquisitionLevel.eca,
+          ),
+        ]
+        ..absencesSummary = const BulletinAbsences(total: 2, justified: 1);
+
+      await pumpProgress(
+        tester,
+        repository,
+        student: buildChild(cycle: 'maternelle'),
+      );
+
+      await tester.tap(find.text('Bulletin'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Compétences par domaine'), findsOneWidget);
+      expect(find.text('Motricité'), findsOneWidget);
+      expect(find.text('Coordonner ses mouvements'), findsOneWidget);
+      expect(find.text('En cours'), findsOneWidget);
+      expect(find.textContaining('Absences : 2'), findsOneWidget);
+      expect(find.textContaining('Moyenne générale'), findsNothing);
+      expect(find.textContaining('/20'), findsNothing);
+    },
+  );
 }

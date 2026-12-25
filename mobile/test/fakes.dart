@@ -82,12 +82,14 @@ ChildSummary buildChild({
   String firstName = 'Lina',
   String lastName = 'Benali',
   String level = '4AP',
+  String cycle = 'primaire',
 }) {
   return ChildSummary(
     id: id,
     firstName: firstName,
     lastName: lastName,
     level: level,
+    cycle: cycle,
   );
 }
 
@@ -102,6 +104,7 @@ class FakeStudentProgressRepository implements StudentProgressRepository {
   BulletinAbsences absencesSummary =
       const BulletinAbsences(total: 0, justified: 0);
   List<TimetableSlot> timetable = [];
+  List<MaternelleProgressRow> maternelleProgress = [];
   Object? error;
 
   @override
@@ -166,6 +169,17 @@ class FakeStudentProgressRepository implements StudentProgressRepository {
   ) async {
     if (error != null) throw error!;
     return timetable;
+  }
+
+  @override
+  Future<List<MaternelleProgressRow>> listMaternelleProgress(
+    String schoolId,
+    String studentId,
+    String yearId,
+    int term,
+  ) async {
+    if (error != null) throw error!;
+    return maternelleProgress;
   }
 }
 

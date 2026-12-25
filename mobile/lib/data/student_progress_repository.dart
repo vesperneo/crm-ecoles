@@ -1,11 +1,37 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Maternelle acquisition level (lot 11a): non acquis / en cours / acquis.
+/// Shared by the teacher assessment workspace and the parent progress view;
+/// `teacher_repository` re-exports it for compatibility.
+enum AcquisitionLevel { na, eca, a }
+
+const Map<AcquisitionLevel, String> _acquisitionLevelDbValues = {
+  AcquisitionLevel.na: 'na',
+  AcquisitionLevel.eca: 'eca',
+  AcquisitionLevel.a: 'a',
+};
+
+String acquisitionLevelDbValue(AcquisitionLevel level) =>
+    _acquisitionLevelDbValues[level]!;
+
+AcquisitionLevel acquisitionLevelFromValue(String value) {
+  switch (value) {
+    case 'eca':
+      return AcquisitionLevel.eca;
+    case 'a':
+      return AcquisitionLevel.a;
+    default:
+      return AcquisitionLevel.na;
+  }
+}
+
 class ChildSummary {
   const ChildSummary({
     required this.id,
     required this.firstName,
     required this.lastName,
     required this.level,
+    required this.cycle,
   });
 
   final String id;
@@ -13,7 +39,27 @@ class ChildSummary {
   final String lastName;
   final String level;
 
+  /// `students.cycle` — `maternelle` children are assessed by competency
+  /// levels, not /20 grades (lot 11d).
+  final String cycle;
+
   String get fullName => '$lastName $firstName';
+
+  bool get isMaternelle => cycle == 'maternelle';
+}
+
+/// One maternelle competency with the child's assessed level for a year/term
+/// (lot 11d). [level] is null when the competency has not been assessed yet.
+class MaternelleProgressRow {
+  const MaternelleProgressRow({
+    required this.domain,
+    required this.label,
+    this.level,
+  });
+
+  final String domain;
+  final String label;
+  final AcquisitionLevel? level;
 }
 
 class AbsenceRow {
@@ -150,6 +196,17 @@ abstract class StudentProgressRepository {
     String studentId,
     String schoolId,
   );
+
+  /// Maternelle competencies (active catalog, lot 11d) with the child's
+  /// assessed level for [yearId]/[term], in catalog order (domain, position).
+  /// Competencies without an assessment carry a null level. RLS-filtered:
+  /// a parent only reads their own child's assessments.
+  Future<List<MaternelleProgressRow>> listMaternelleProgress(
+    String schoolId,
+    String studentId,
+    String yearId,
+    int term,
+  );
 }
 
 class SupabaseStudentProgressRepository implements StudentProgressRepository {
@@ -173,6 +230,7 @@ class SupabaseStudentProgressRepository implements StudentProgressRepository {
       firstName: (row['first_name'] as String?) ?? '',
       lastName: (row['last_name'] as String?) ?? '',
       level: (row['level'] as String?) ?? '',
+      cycle: (row['cycle'] as String?) ?? '',
     );
   }
 
@@ -180,7 +238,7 @@ class SupabaseStudentProgressRepository implements StudentProgressRepository {
   Future<List<ChildSummary>> listChildren(String schoolId) async {
     final rows = await _client
         .from('student_guardians')
-        .select('students(id, first_name, last_name, level)')
+        .select('students(id, first_name, last_name, level, cycle)')
         .eq('school_id', schoolId);
 
     final children = <ChildSummary>[];
@@ -201,7 +259,7 @@ class SupabaseStudentProgressRepository implements StudentProgressRepository {
   Future<ChildSummary?> findSelf(String schoolId, String userId) async {
     final rows = await _client
         .from('students')
-        .select('id, first_name, last_name, level')
+        .select('id, first_name, last_name, level, cycle')
         .eq('school_id', schoolId)
         .eq('user_id', userId)
         .limit(1);
@@ -371,6 +429,49 @@ class SupabaseStudentProgressRepository implements StudentProgressRepository {
             period: (row['period'] as num?)?.toInt() ?? 0,
             subject: (row['subject'] as String?) ?? '',
             room: row['room'] as String?,
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<List<MaternelleProgressRow>> listMaternelleProgress(
+    String schoolId,
+    String studentId,
+    String yearId,
+    int term,
+  ) async {
+    final competencyRows = await _client
+        .from('maternelle_competencies')
+        .select('id, domain, label')
+        .eq('school_id', schoolId)
+        .eq('is_active', true)
+        .order('domain')
+        .order('position');
+
+    final assessmentRows = await _client
+        .from('maternelle_assessments')
+        .select('competency_id, level')
+        .eq('school_id', schoolId)
+        .eq('student_id', studentId)
+        .eq('academic_year_id', yearId)
+        .eq('term', term);
+
+    final levels = <String, AcquisitionLevel>{};
+    for (final row in assessmentRows) {
+      final competencyId = row['competency_id'] as String?;
+      final level = row['level'] as String?;
+      if (competencyId != null && level != null) {
+        levels[competencyId] = acquisitionLevelFromValue(level);
+      }
+    }
+
+    return competencyRows
+        .map(
+          (row) => MaternelleProgressRow(
+            domain: (row['domain'] as String?) ?? '',
+            label: (row['label'] as String?) ?? '',
+            level: levels[row['id'] as String?],
           ),
         )
         .toList();
