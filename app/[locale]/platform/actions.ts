@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { ActionState } from '@/lib/forms'
 import { parseAmount } from '@/lib/server/invoices'
+import { assignSchoolRole } from '@/lib/server/platform'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 
 const KNOWN_ERRORS = new Set([
@@ -135,4 +136,24 @@ export async function setSubscriptionAction(
 
   revalidatePath(`/${locale}/platform`)
   return { ok: 'subscriptionSaved' }
+}
+
+export async function assignSchoolRoleAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const { locale, supabase } = await getContext(formData)
+
+  const schoolId = formValue(formData, 'schoolId')
+  const email = formValue(formData, 'email')
+  const role = formValue(formData, 'role')
+  if (!schoolId || !email || !role) return { error: 'invalid' }
+
+  try {
+    await assignSchoolRole(supabase, schoolId, email, role)
+    revalidatePath(`/${locale}/platform`)
+    return { ok: 'adminAssigned' }
+  } catch (error) {
+    return errorState(error)
+  }
 }

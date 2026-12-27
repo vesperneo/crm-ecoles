@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { beforeAll, expect, test } from 'vitest'
+import { assignSchoolRole } from '../lib/server/platform'
 import { addMember, admin, createSchool, createUser } from './helpers'
 
 let root: { id: string; client: SupabaseClient }
@@ -69,4 +70,77 @@ test('un super-admin réactive une école suspendue', async () => {
     .select('id')
     .eq('school_id', A)
   expect(data?.length).toBeGreaterThan(0)
+})
+
+// --- Lot 15 : nommer le personnel d'une école (admin plateforme) ---
+
+test("l'admin plateforme affecte un direction à une école", async () => {
+  const B = await createSchool(`Ecole B ${crypto.randomUUID()}`)
+  const newDir = await createUser(`newdir-${crypto.randomUUID()}@test.ma`)
+
+  const { userId } = await assignSchoolRole(
+    root.client,
+    B,
+    newDir.email,
+    'direction',
+  )
+  expect(userId).toBe(newDir.id)
+
+  const { data } = await admin
+    .from('memberships')
+    .select('role')
+    .eq('school_id', B)
+    .eq('user_id', newDir.id)
+  expect(data?.length).toBe(1)
+  expect(data?.[0].role).toBe('direction')
+})
+
+test('le direction nouvellement affecté accède à son école', async () => {
+  const B = await createSchool(`Ecole B ${crypto.randomUUID()}`)
+  const newDir = await createUser(`newdir-${crypto.randomUUID()}@test.ma`)
+  await assignSchoolRole(root.client, B, newDir.email, 'direction')
+
+  // RLS : un direction lit les memberships de son école (débloque l'onboarding).
+  const { data, error } = await newDir.client
+    .from('memberships')
+    .select('id')
+    .eq('school_id', B)
+  expect(error).toBeNull()
+  expect(data?.length).toBeGreaterThan(0)
+})
+
+test('un non admin plateforme ne peut pas affecter un rôle', async () => {
+  const B = await createSchool(`Ecole B ${crypto.randomUUID()}`)
+  const target = await createUser(`target-${crypto.randomUUID()}@test.ma`)
+  await expect(
+    assignSchoolRole(dirA.client, B, target.email, 'direction'),
+  ).rejects.toThrow('forbidden')
+})
+
+test('email ou rôle non staff refusés', async () => {
+  const B = await createSchool(`Ecole B ${crypto.randomUUID()}`)
+  const target = await createUser(`target-${crypto.randomUUID()}@test.ma`)
+  await expect(
+    assignSchoolRole(root.client, B, 'pas-un-email', 'direction'),
+  ).rejects.toThrow('invalid')
+  await expect(
+    assignSchoolRole(root.client, B, target.email, 'parent'),
+  ).rejects.toThrow('invalid')
+})
+
+test('ré-affecter un rôle existant est un no-op', async () => {
+  const B = await createSchool(`Ecole B ${crypto.randomUUID()}`)
+  const target = await createUser(`target-${crypto.randomUUID()}@test.ma`)
+  await assignSchoolRole(root.client, B, target.email, 'direction')
+  await expect(
+    assignSchoolRole(root.client, B, target.email, 'direction'),
+  ).resolves.not.toThrow()
+
+  const { data } = await admin
+    .from('memberships')
+    .select('id')
+    .eq('school_id', B)
+    .eq('user_id', target.id)
+    .eq('role', 'direction')
+  expect(data?.length).toBe(1)
 })

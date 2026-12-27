@@ -557,7 +557,7 @@ export function PlatformConsole({
                           onClick={() => setSelectedId(school.id)}
                           className={compactGhost}
                         >
-                          {p.table.subscriptionAction}
+                          {p.table.manageAction}
                         </button>
                         <StatusToggle locale={locale} school={school} />
                       </div>
@@ -610,7 +610,7 @@ export function PlatformConsole({
                     onClick={() => setSelectedId(school.id)}
                     className={compactGhost}
                   >
-                    {p.table.subscriptionAction}
+                    {p.table.manageAction}
                   </button>
                   <StatusToggle locale={locale} school={school} />
                 </div>

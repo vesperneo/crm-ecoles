@@ -59,11 +59,19 @@
       "status": "Statut",
       "subscription": "Abonnement",
       "actions": "Actions",
-      "subscriptionAction": "Gérer l’abonnement"
+      "manageAction": "Gérer"
     },
     "detail": {
-      "title": "Abonnement de l’école",
+      "title": "Gérer l’école",
       "close": "Fermer"
+    },
+    "staff": {
+      "title": "Personnel",
+      "hint": "Invitez le premier administrateur (direction), puis le reste de l’équipe.",
+      "email": "Adresse e-mail",
+      "role": "Rôle",
+      "submit": "Ajouter le membre",
+      "pending": "Ajout…"
     },
     "empty": {
       "noSchoolsTitle": "Aucune école",
@@ -111,7 +119,8 @@
     "success": {
       "schoolCreated": "École créée.",
       "statusChanged": "Statut de l’école modifié.",
-      "subscriptionSaved": "Abonnement enregistré."
+      "subscriptionSaved": "Abonnement enregistré.",
+      "adminAssigned": "Membre affecté à l’école."
     }
   },
   "admin": {

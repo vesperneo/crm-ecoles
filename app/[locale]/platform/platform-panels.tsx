@@ -8,6 +8,7 @@ import fr from '@/messages/fr.json'
 import { ActionForm } from '../schools/[schoolId]/action-form'
 import type { PlatformSchool } from './platform-console'
 import {
+  assignSchoolRoleAction,
   createSchoolAction,
   setSubscriptionAction,
 } from './actions'
@@ -15,6 +16,14 @@ import {
 const messages = { fr, ar }
 
 type Locale = 'fr' | 'ar'
+
+/** Roles the editor may assign to a school (mirrors the RLS policy). */
+const ASSIGNABLE_ROLES = [
+  'direction',
+  'secretariat',
+  'comptable',
+  'enseignant',
+] as const
 
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card'
@@ -201,6 +210,7 @@ export function SchoolDetailPanel({
     ...t.platform.success,
   } as Record<string, string>
   const statusLabels = t.platform.schools.status as Record<string, string>
+  const roleLabels = t.schools.roles as Record<string, string>
   const subscription = school?.subscription
 
   return (
@@ -257,7 +267,7 @@ export function SchoolDetailPanel({
 
           {/* Keyed by school so switching schools resets the uncontrolled form. */}
           <ActionForm
-            key={school.id}
+            key={`sub-${school.id}`}
             action={setSubscriptionAction}
             submitLabel={t.platform.subscription.submit}
             pendingLabel={t.platform.subscription.pending}
@@ -350,6 +360,60 @@ export function SchoolDetailPanel({
                 defaultValue={subscription?.notes ?? ''}
                 className={inputClass}
               />
+            </div>
+          </ActionForm>
+
+          <div className="rounded-xl border border-border bg-background p-4">
+            <p className="text-sm font-medium text-foreground">
+              {t.platform.staff.title}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t.platform.staff.hint}
+            </p>
+          </div>
+
+          <ActionForm
+            key={`staff-${school.id}`}
+            action={assignSchoolRoleAction}
+            submitLabel={t.platform.staff.submit}
+            pendingLabel={t.platform.staff.pending}
+            errorMessages={errorMessages}
+            successMessages={successMessages}
+          >
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="schoolId" value={school.id} />
+
+            <div className="space-y-2">
+              <label htmlFor="staff-email" className={labelClass}>
+                {t.platform.staff.email}
+              </label>
+              <input
+                id="staff-email"
+                name="email"
+                type="email"
+                required
+                autoComplete="off"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="staff-role" className={labelClass}>
+                {t.platform.staff.role}
+              </label>
+              <select
+                id="staff-role"
+                name="role"
+                required
+                defaultValue="direction"
+                className={inputClass}
+              >
+                {ASSIGNABLE_ROLES.map((role) => (
+                  <option key={role} value={role}>
+                    {roleLabels[role] ?? role}
+                  </option>
+                ))}
+              </select>
             </div>
           </ActionForm>
         </div>

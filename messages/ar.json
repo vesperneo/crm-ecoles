@@ -59,11 +59,19 @@
       "status": "الحالة",
       "subscription": "الاشتراك",
       "actions": "إجراءات",
-      "subscriptionAction": "إدارة الاشتراك"
+      "manageAction": "إدارة"
     },
     "detail": {
-      "title": "اشتراك المدرسة",
+      "title": "إدارة المدرسة",
       "close": "إغلاق"
+    },
+    "staff": {
+      "title": "الموظفون",
+      "hint": "ادعوا أول مدير (الإدارة)، ثم بقية الطاقم.",
+      "email": "البريد الإلكتروني",
+      "role": "الدور",
+      "submit": "إضافة العضو",
+      "pending": "جارٍ الإضافة…"
     },
     "empty": {
       "noSchoolsTitle": "لا توجد مدارس",
@@ -111,7 +119,8 @@
     "success": {
       "schoolCreated": "تم إنشاء المدرسة.",
       "statusChanged": "تم تغيير حالة المدرسة.",
-      "subscriptionSaved": "تم حفظ الاشتراك."
+      "subscriptionSaved": "تم حفظ الاشتراك.",
+      "adminAssigned": "تم إسناد العضو إلى المدرسة."
     }
   },
   "admin": {
