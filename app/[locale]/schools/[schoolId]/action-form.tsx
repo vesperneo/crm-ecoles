@@ -2,6 +2,7 @@
 
 import { useActionState, type ReactNode } from 'react'
 import type { ActionState } from '@/lib/forms'
+import { buttonClass, errorNoteClass, successNoteClass } from '@/lib/ui'
 
 type Props = {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>
@@ -34,27 +35,25 @@ export function ActionForm({
       : null
 
   return (
-    <form action={formAction} className="mt-5 space-y-4">
+    <form action={formAction} aria-busy={pending} className="mt-5 space-y-4">
       {children}
 
       {message ? (
         <p
           role={errorCode ? 'alert' : 'status'}
-          className={
-            errorCode
-              ? 'rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300'
-              : 'rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-          }
+          className={errorCode ? errorNoteClass : successNoteClass}
         >
           {message}
         </p>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-      >
+      <button type="submit" disabled={pending} className={buttonClass}>
+        {pending ? (
+          <span
+            aria-hidden="true"
+            className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+          />
+        ) : null}
         {pending ? pendingLabel : submitLabel}
       </button>
     </form>

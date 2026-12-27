@@ -11,7 +11,10 @@
     "submit": "Se connecter",
     "submitting": "Connexion en cours…",
     "invalid": "E-mail ou mot de passe incorrect.",
-    "genericError": "Une erreur est survenue. Veuillez réessayer."
+    "genericError": "Une erreur est survenue. Veuillez réessayer.",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "language": "Langue"
   },
   "schools": {
     "title": "Mes écoles",
@@ -33,6 +36,41 @@
     "title": "Console plateforme",
     "subtitle": "Écoles, statuts et abonnements gérés par l’éditeur.",
     "link": "Console plateforme",
+    "kpi": {
+      "title": "Vue d’ensemble",
+      "total": "Écoles",
+      "active": "Actives",
+      "suspended": "Suspendues",
+      "subscribed": "Avec abonnement"
+    },
+    "search": {
+      "label": "Rechercher une école",
+      "placeholder": "Nom de l’école…",
+      "clear": "Effacer la recherche"
+    },
+    "toolbar": {
+      "create": "Nouvelle école",
+      "results": "résultat(s)",
+      "clear": "Réinitialiser les filtres"
+    },
+    "table": {
+      "caption": "Liste des écoles de la plateforme",
+      "school": "École",
+      "status": "Statut",
+      "subscription": "Abonnement",
+      "actions": "Actions",
+      "subscriptionAction": "Gérer l’abonnement"
+    },
+    "detail": {
+      "title": "Abonnement de l’école",
+      "close": "Fermer"
+    },
+    "empty": {
+      "noSchoolsTitle": "Aucune école",
+      "noSchoolsText": "Créez votre première école pour démarrer.",
+      "noResultsTitle": "Aucun résultat",
+      "noResultsText": "Aucune école ne correspond à la recherche ou aux filtres."
+    },
     "schools": {
       "title": "Écoles",
       "empty": "Aucune école.",
@@ -670,6 +708,19 @@
         "submit": "Ajouter",
         "pending": "Ajout…"
       }
+    },
+    "navGroups": {
+      "communication": "Communication",
+      "academics": "Vie scolaire et pédagogie",
+      "finance": "Finances",
+      "administration": "Administration"
+    },
+    "a11y": {
+      "skipToContent": "Aller au contenu principal",
+      "openMenu": "Ouvrir le menu de navigation",
+      "closeMenu": "Fermer le menu de navigation",
+      "mainNav": "Navigation principale",
+      "language": "Langue"
     }
   }
 }

@@ -86,18 +86,18 @@ export function ImportForm({
       </form>
 
       {preview ? (
-        <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-          <p className="text-sm font-semibold text-zinc-950 dark:text-white">
+        <div className="rounded-xl border border-border p-4">
+          <p className="text-sm font-semibold text-foreground">
             {labels.previewTitle}
           </p>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {labels.valid} : {preview.validCount} · {labels.invalid} :{' '}
             {preview.invalidCount}
           </p>
           <ul className="mt-3 space-y-1 text-sm">
             {preview.rows.map((row) =>
               row.ok ? (
-                <li key={row.index} className="text-zinc-700 dark:text-zinc-300">
+                <li key={row.index} className="text-foreground">
                   #{row.index} — {row.data.lastName} {row.data.firstName} —{' '}
                   {row.data.cycle}/{row.data.level}
                   {row.data.birthDate ? ` — ${row.data.birthDate}` : ''}
@@ -106,7 +106,7 @@ export function ImportForm({
               ) : (
                 <li
                   key={row.index}
-                  className="text-red-700 dark:text-red-300"
+                  className="text-danger-soft-foreground"
                 >
                   #{row.index} — {errorMessages[row.error] ?? row.error}
                 </li>
@@ -144,7 +144,7 @@ export function ImportForm({
               </button>
             </form>
           ) : (
-            <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-3 text-sm text-muted-foreground">
               {labels.noValidRows}
             </p>
           )}
@@ -152,11 +152,11 @@ export function ImportForm({
       ) : null}
 
       {results ? (
-        <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-          <p className="text-sm font-semibold text-zinc-950 dark:text-white">
+        <div className="rounded-xl border border-border p-4">
+          <p className="text-sm font-semibold text-foreground">
             {labels.resultsTitle}
           </p>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {labels.imported} : {results.importedCount} · {labels.failed} :{' '}
             {results.failedCount}
           </p>
@@ -167,7 +167,7 @@ export function ImportForm({
                 .map((entry) => (
                   <li
                     key={entry.index}
-                    className="text-red-700 dark:text-red-300"
+                    className="text-danger-soft-foreground"
                   >
                     #{entry.index} —{' '}
                     {entry.error

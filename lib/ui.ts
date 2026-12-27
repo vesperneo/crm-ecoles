@@ -1,14 +1,23 @@
+export const focusRingClass =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+
 export const cardClass =
-  'rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950'
+  'rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6'
 
 export const inputClass =
-  'w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white'
+  'min-h-11 w-full rounded-lg border border-control bg-card px-3 py-2 text-base text-foreground shadow-xs outline-none transition-colors duration-200 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive sm:text-sm'
 
 export const labelClass =
-  'block text-sm font-medium text-zinc-800 dark:text-zinc-200'
+  'block text-sm font-medium text-foreground'
 
 export const buttonClass =
-  'w-full rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500'
+  'inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60'
+
+export const secondaryButtonClass =
+  'inline-flex min-h-11 w-fit cursor-pointer items-center justify-center gap-2 rounded-lg border border-control bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
 
 export const errorNoteClass =
-  'rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300'
+  'rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger-soft-foreground'
+
+export const successNoteClass =
+  'rounded-lg bg-success-soft px-4 py-3 text-sm text-success-soft-foreground'

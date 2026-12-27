@@ -1,26 +1,177 @@
 @import "tailwindcss";
 
+/*
+ * CRM Ecoles design tokens.
+ * Source of truth: design-system/crm-ecoles/MASTER.md (Minimalism & Swiss Style,
+ * App Shell pattern, density 8/10). The generated palette was tuned for
+ * accessibility: primary teal darkened in light mode (4.5:1+ with white text),
+ * dedicated control-border and soft status tokens added, and a dark pair derived.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+
+  --background: #f0fdfa;
+  --foreground: #134e4a;
+  --card: #ffffff;
+  --card-foreground: #134e4a;
+  --muted: #e8f1f4;
+  --muted-foreground: #475569;
+  --border: #cfe5e2;
+  --control-border: #64748b;
+
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --on-primary: #ffffff;
+  --primary-soft: #ccfbf1;
+  --primary-soft-foreground: #115e59;
+
+  --secondary: #14b8a6;
+  --on-secondary: #042f2e;
+
+  --accent: #d97706;
+  --on-accent: #000000;
+  --accent-soft: #fef3c7;
+  --accent-soft-foreground: #92400e;
+
+  --destructive: #dc2626;
+  --on-destructive: #ffffff;
+  --danger-soft: #fee2e2;
+  --danger-soft-foreground: #991b1b;
+
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --success-soft-foreground: #166534;
+
+  --ring: #0f766e;
+
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 8px;
+  --space-lg: 12px;
+  --space-xl: 16px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --background: #0b1416;
+    --foreground: #e6f4f1;
+    --card: #112022;
+    --card-foreground: #e6f4f1;
+    --muted: #182b2e;
+    --muted-foreground: #9fb8b4;
+    --border: #2a4346;
+    --control-border: #7fa5a2;
+
+    --primary: #2dd4bf;
+    --primary-hover: #5eead4;
+    --on-primary: #042f2e;
+    --primary-soft: #0f3b38;
+    --primary-soft-foreground: #99f6e4;
+
+    --secondary: #2dd4bf;
+    --on-secondary: #042f2e;
+
+    --accent: #f59e0b;
+    --on-accent: #1c1917;
+    --accent-soft: #3b2a0b;
+    --accent-soft-foreground: #fcd34d;
+
+    --destructive: #f87171;
+    --on-destructive: #1c1917;
+    --danger-soft: #3b1414;
+    --danger-soft-foreground: #fca5a5;
+
+    --success: #4ade80;
+    --success-soft: #0f2e1f;
+    --success-soft-foreground: #86efac;
+
+    --ring: #5eead4;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-control: var(--control-border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-destructive: var(--destructive);
+  --color-on-destructive: var(--on-destructive);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-foreground: var(--danger-soft-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-fira-sans), var(--font-noto-arabic), ui-sans-serif,
+    system-ui, sans-serif;
+  --font-heading: var(--font-fira-code), var(--font-noto-naskh),
+    ui-monospace, SFMono-Regular, monospace;
+  --font-mono: var(--font-fira-code), ui-monospace, SFMono-Regular, monospace;
+  --font-arabic: var(--font-noto-arabic), var(--font-fira-sans), sans-serif;
+  --font-arabic-heading: var(--font-noto-naskh), var(--font-noto-arabic), serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-fira-sans), var(--font-noto-arabic), ui-sans-serif,
+      system-ui, sans-serif;
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+  }
+
+  :lang(ar) {
+    font-family: var(--font-noto-arabic), var(--font-fira-sans), sans-serif;
+  }
+
+  :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-fira-code), ui-monospace, SFMono-Regular, monospace;
+    text-wrap: balance;
+  }
+
+  :lang(ar) :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-noto-naskh), var(--font-noto-arabic), serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

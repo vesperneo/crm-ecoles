@@ -154,40 +154,40 @@ export default async function ClassesPage({
     <SchoolShell locale={locale} schoolId={schoolId} active="classes">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.classes.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.classes.subtitle}
           </p>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.classes.years.title}
             </h3>
             {years.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-sm text-muted-foreground">
                 {t.classes.years.empty}
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="mt-3 divide-y divide-border">
                 {years.map((year) => (
                   <li
                     key={year.id}
                     className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                   >
                     <div>
-                      <p className="font-medium text-zinc-950 dark:text-white">
+                      <p className="font-medium text-foreground">
                         {year.label}
                       </p>
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                      <p className="text-sm text-muted-foreground">
                         {periodLabel(year.starts_on, year.ends_on)}
                       </p>
                     </div>
                     {year.is_current ? (
-                      <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground">
                         {t.classes.years.current}
                       </span>
                     ) : null}
@@ -199,7 +199,7 @@ export default async function ClassesPage({
 
           {years.length > 0 ? (
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.classes.years.create.title}
               </h3>
               <ActionForm
@@ -249,11 +249,11 @@ export default async function ClassesPage({
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-sm text-zinc-800 dark:text-zinc-200">
+                <label className="flex items-center gap-2 text-sm text-foreground">
                   <input
                     name="isCurrent"
                     type="checkbox"
-                    className="size-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500 dark:border-zinc-700"
+                    className="size-4 rounded border-control text-primary accent-primary focus:ring-ring"
                   />
                   {t.classes.years.create.isCurrent}
                 </label>
@@ -264,15 +264,15 @@ export default async function ClassesPage({
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.classes.classList.title}
             </h3>
             {classes.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-sm text-muted-foreground">
                 {t.classes.classList.empty}
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="mt-3 divide-y divide-border">
                 {classes.map((item) => {
                   const year = pickEmbedded(item.academic_years)
                   return (
@@ -281,10 +281,10 @@ export default async function ClassesPage({
                       className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                     >
                       <div>
-                        <p className="font-medium text-zinc-950 dark:text-white">
+                        <p className="font-medium text-foreground">
                           {item.name}
                         </p>
-                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="text-sm text-muted-foreground">
                           {t.cycles[item.cycle]} · {item.level}
                           {year ? ` · ${year.label}` : ''}
                         </p>
@@ -298,7 +298,7 @@ export default async function ClassesPage({
 
           {years.length > 0 ? (
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.classes.createClass.title}
               </h3>
               <ActionForm
@@ -377,15 +377,15 @@ export default async function ClassesPage({
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.classes.enrollments.title}
             </h3>
             {enrollments.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-sm text-muted-foreground">
                 {t.classes.enrollments.empty}
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="mt-3 divide-y divide-border">
                 {enrollments.map((enrollment) => {
                   const student = pickEmbedded(enrollment.students)
                   const item = pickEmbedded(enrollment.classes)
@@ -400,19 +400,19 @@ export default async function ClassesPage({
                       className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                     >
                       <div>
-                        <p className="font-medium text-zinc-950 dark:text-white">
+                        <p className="font-medium text-foreground">
                           {student
                             ? `${student.last_name} ${student.first_name}`
                             : '—'}
                           {item ? ` → ${item.name}` : ''}
                         </p>
                         {year ? (
-                          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                          <p className="text-sm text-muted-foreground">
                             {year.label}
                           </p>
                         ) : null}
                       </div>
-                      <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                      <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
                         {enrollmentStatuses[enrollment.status] ??
                           enrollment.status}
                       </span>
@@ -425,7 +425,7 @@ export default async function ClassesPage({
 
           {studentOptions.length > 0 && classes.length > 0 ? (
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.classes.enrollments.create.title}
               </h3>
               <ActionForm
@@ -495,15 +495,15 @@ export default async function ClassesPage({
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.classes.assignments.title}
             </h3>
             {assignments.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-sm text-muted-foreground">
                 {t.classes.assignments.empty}
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="mt-3 divide-y divide-border">
                 {assignments.map((assignment) => {
                   const item = pickEmbedded(assignment.classes)
                   const teacher =
@@ -514,7 +514,7 @@ export default async function ClassesPage({
                       key={assignment.id}
                       className="flex flex-wrap items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
                     >
-                      <span className="text-sm text-zinc-800 dark:text-zinc-200">
+                      <span className="text-sm text-foreground">
                         {item?.name ?? '—'}
                         {assignment.subject ? ` · ${assignment.subject}` : ''}
                         {' — '}
@@ -550,7 +550,7 @@ export default async function ClassesPage({
 
           {classes.length > 0 && teacherUserIds.length > 0 ? (
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.classes.assignments.create.title}
               </h3>
               <ActionForm

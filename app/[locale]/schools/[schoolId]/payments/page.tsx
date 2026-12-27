@@ -112,11 +112,11 @@ export default async function PaymentsPage({
   const journalSection = (
     <section className={cardClass}>
       {payments.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="text-sm text-muted-foreground">
           {t.payments.list.empty}
         </p>
       ) : (
-        <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+        <ul className="divide-y divide-border">
           {payments.map((payment) => {
             const voided = payment.voided_at != null
             return (
@@ -125,10 +125,10 @@ export default async function PaymentsPage({
                   <summary className="cursor-pointer">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="font-medium text-zinc-950 dark:text-white">
+                        <p className="font-medium text-foreground">
                           {payment.receipt_no} — {payment.amount}
                         </p>
-                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="text-sm text-muted-foreground">
                           {studentName(
                             invoiceById.get(payment.invoice_id)
                               ?.student_id ?? '',
@@ -137,15 +137,15 @@ export default async function PaymentsPage({
                         </p>
                       </div>
                       <div className="text-end">
-                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="text-sm text-muted-foreground">
                           {payment.paid_on}
                         </p>
                         {voided ? (
-                          <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                          <span className="rounded-full bg-danger-soft px-3 py-1 text-xs font-medium text-danger-soft-foreground">
                             {t.payments.voidedBadge}
                           </span>
                         ) : (
-                          <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                          <p className="text-sm font-medium text-foreground">
                             {methodLabels[payment.method] ?? payment.method}
                           </p>
                         )}
@@ -153,16 +153,16 @@ export default async function PaymentsPage({
                     </div>
                   </summary>
 
-                  <div className="mt-3 space-y-3 border-s-2 border-zinc-200 ps-4 dark:border-zinc-800">
+                  <div className="mt-3 space-y-3 border-s-2 border-border ps-4">
                     <dl className="grid gap-1 text-sm sm:grid-cols-2">
-                      <div className="text-zinc-500 dark:text-zinc-400">
+                      <div className="text-muted-foreground">
                         {t.payments.list.method} :{' '}
-                        <span className="text-zinc-700 dark:text-zinc-300">
+                        <span className="text-foreground">
                           {methodLabels[payment.method] ?? payment.method}
                         </span>
                       </div>
                       {voided ? (
-                        <div className="text-red-700 dark:text-red-300 sm:col-span-2">
+                        <div className="text-danger-soft-foreground sm:col-span-2">
                           {t.payments.voidedOn}{' '}
                           {payment.voided_at?.slice(0, 10)} —{' '}
                           {t.payments.voidReason} : {payment.void_reason}
@@ -173,7 +173,7 @@ export default async function PaymentsPage({
                     <div className="flex flex-wrap items-start gap-3">
                       <Link
                         href={`/${locale}/schools/${schoolId}/receipts/${payment.id}`}
-                        className="inline-block rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-200"
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-control px-4 text-xs font-semibold text-foreground transition-colors duration-200 hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                       >
                         {t.payments.receiptLink}
                       </Link>
@@ -226,10 +226,10 @@ export default async function PaymentsPage({
     <SchoolShell locale={locale} schoolId={schoolId} active="payments">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.payments.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.payments.subtitle}
           </p>
         </header>
@@ -238,7 +238,7 @@ export default async function PaymentsPage({
           <div className="grid gap-6 lg:grid-cols-2">
             <section className={cardClass}>
               {unsettledInvoices.length === 0 ? (
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                <p className="text-sm text-muted-foreground">
                   {t.payments.noUnpaidInvoice}
                 </p>
               ) : (

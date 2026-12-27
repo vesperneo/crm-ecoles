@@ -89,21 +89,21 @@ export default async function StudentsPage({
     <SchoolShell locale={locale} schoolId={schoolId} active="students">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.students.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.students.subtitle}
           </p>
         </header>
 
         <section className={cardClass}>
           {students.length === 0 ? (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="text-sm text-muted-foreground">
               {t.students.empty}
             </p>
           ) : (
-            <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+            <ul className="divide-y divide-border">
               {students.map((student) => {
                 const guardians = guardiansByStudent.get(student.id) ?? []
                 return (
@@ -112,15 +112,15 @@ export default async function StudentsPage({
                     className="flex flex-wrap items-start justify-between gap-3 py-4 first:pt-0 last:pb-0"
                   >
                     <div>
-                      <p className="font-medium text-zinc-950 dark:text-white">
+                      <p className="font-medium text-foreground">
                         {student.last_name} {student.first_name}
                       </p>
-                      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         {t.students.list.birthDate} : {student.birth_date ?? '—'}{' '}
                         · {t.cycles[student.cycle]} · {student.level}
                       </p>
                       {guardians.length > 0 ? (
-                        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="mt-1 text-sm text-muted-foreground">
                           {t.students.list.guardians} :{' '}
                           {guardians
                             .map(
@@ -134,8 +134,8 @@ export default async function StudentsPage({
                     <span
                       className={
                         student.user_id
-                          ? 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                          : 'rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+                          ? 'rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground'
+                          : 'rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground'
                       }
                     >
                       {student.user_id
@@ -151,7 +151,7 @@ export default async function StudentsPage({
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.students.create.title}
             </h3>
             <ActionForm
@@ -239,7 +239,7 @@ export default async function StudentsPage({
                   type="email"
                   className={inputClass}
                 />
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs text-muted-foreground">
                   {t.students.create.emailHint}
                 </p>
               </div>
@@ -248,7 +248,7 @@ export default async function StudentsPage({
 
           {students.length > 0 ? (
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.students.guardian.title}
               </h3>
               <ActionForm

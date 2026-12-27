@@ -59,17 +59,17 @@ export default async function SettingsPage({
     <SchoolShell locale={locale} schoolId={schoolId} active="settings">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.settings.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.settings.subtitle}
           </p>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.settings.profile.title}
             </h3>
             <ActionForm
@@ -104,14 +104,14 @@ export default async function SettingsPage({
                   name="primaryColor"
                   type="color"
                   defaultValue={primaryColor}
-                  className="h-10 w-20 cursor-pointer rounded-lg border border-zinc-300 bg-white p-1 dark:border-zinc-700 dark:bg-zinc-900"
+                  className="h-11 w-20 cursor-pointer rounded-lg border border-control bg-card p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 />
               </div>
             </ActionForm>
           </section>
 
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.settings.logo.title}
             </h3>
 
@@ -121,15 +121,15 @@ export default async function SettingsPage({
                 alt={name}
                 width={96}
                 height={96}
-                className="mt-3 rounded-xl border border-zinc-200 object-contain dark:border-zinc-800"
+                className="mt-3 rounded-xl border border-border object-contain"
               />
             ) : (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-sm text-muted-foreground">
                 {t.settings.logo.noLogo}
               </p>
             )}
 
-            <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-2 text-xs text-muted-foreground">
               {t.settings.logo.hint}
             </p>
 

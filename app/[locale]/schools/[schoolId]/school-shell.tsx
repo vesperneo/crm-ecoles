@@ -1,10 +1,10 @@
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { direction, listMySchools, type Locale } from '@/lib/schools'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import ar from '@/messages/ar.json'
 import fr from '@/messages/fr.json'
+import { SchoolNav, type NavGroup, type NavItem } from './school-nav'
 
 const messages = { fr, ar }
 
@@ -38,6 +38,7 @@ export async function SchoolShell({
   children: ReactNode
 }) {
   const t = messages[locale].admin
+  const appName = messages[locale].app.name
   const supabase = await createSupabaseServerClient()
   const {
     data: { user },
@@ -59,148 +60,79 @@ export async function SchoolShell({
   const canViewAccounting = isDirection || isSecretariat || isComptable
   if (!canViewAcademics && !canViewAccounting) notFound()
 
-  // Notifications: every web staff member (inbox + broadcast gate inside).
-  const nav: { key: Section; href: string; label: string }[] = [
+  const item = (key: Section, label: string): NavItem => ({
+    key,
+    href: `/${locale}/schools/${schoolId}/${key}`,
+    label,
+  })
+
+  const groups: NavGroup[] = [
     {
-      key: 'notifications',
-      href: `/${locale}/schools/${schoolId}/notifications`,
-      label: t.nav.notifications,
+      label: t.navGroups.communication,
+      items: [item('notifications', t.nav.notifications)],
     },
   ]
 
   if (canViewAcademics) {
-    nav.push(
-      {
-        key: 'students',
-        href: `/${locale}/schools/${schoolId}/students`,
-        label: t.nav.students,
-      },
-      {
-        key: 'classes',
-        href: `/${locale}/schools/${schoolId}/classes`,
-        label: t.nav.classes,
-      },
-      {
-        key: 'levels',
-        href: `/${locale}/schools/${schoolId}/levels`,
-        label: t.nav.levels,
-      },
-      {
-        key: 'maternelle',
-        href: `/${locale}/schools/${schoolId}/maternelle`,
-        label: t.nav.maternelle,
-      },
-      {
-        key: 'admissions',
-        href: `/${locale}/schools/${schoolId}/admissions`,
-        label: t.nav.admissions,
-      },
-      {
-        key: 'attendance',
-        href: `/${locale}/schools/${schoolId}/attendance`,
-        label: t.nav.attendance,
-      },
-      {
-        key: 'grades',
-        href: `/${locale}/schools/${schoolId}/grades`,
-        label: t.nav.grades,
-      },
-      {
-        key: 'homework',
-        href: `/${locale}/schools/${schoolId}/homework`,
-        label: t.nav.homework,
-      },
-      {
-        key: 'timetable',
-        href: `/${locale}/schools/${schoolId}/timetable`,
-        label: t.nav.timetable,
-      },
-      {
-        key: 'bulletins',
-        href: `/${locale}/schools/${schoolId}/bulletins`,
-        label: t.nav.bulletins,
-      },
-      {
-        key: 'import',
-        href: `/${locale}/schools/${schoolId}/import`,
-        label: t.nav.import,
-      },
-    )
+    groups.push({
+      label: t.navGroups.academics,
+      items: [
+        item('students', t.nav.students),
+        item('classes', t.nav.classes),
+        item('levels', t.nav.levels),
+        item('maternelle', t.nav.maternelle),
+        item('admissions', t.nav.admissions),
+        item('attendance', t.nav.attendance),
+        item('grades', t.nav.grades),
+        item('homework', t.nav.homework),
+        item('timetable', t.nav.timetable),
+        item('bulletins', t.nav.bulletins),
+        item('import', t.nav.import),
+      ],
+    })
   }
 
   if (canViewAccounting) {
-    nav.push(
-      {
-        key: 'invoices',
-        href: `/${locale}/schools/${schoolId}/invoices`,
-        label: t.nav.invoices,
-      },
-      {
-        key: 'payments',
-        href: `/${locale}/schools/${schoolId}/payments`,
-        label: t.nav.payments,
-      },
-    )
+    groups.push({
+      label: t.navGroups.finance,
+      items: [
+        item('invoices', t.nav.invoices),
+        item('payments', t.nav.payments),
+      ],
+    })
   }
 
   if (isDirection) {
-    nav.push(
-      {
-        key: 'staff',
-        href: `/${locale}/schools/${schoolId}/staff`,
-        label: t.nav.staff,
-      },
-      {
-        key: 'settings',
-        href: `/${locale}/schools/${schoolId}/settings`,
-        label: t.nav.settings,
-      },
-    )
+    groups.push({
+      label: t.navGroups.administration,
+      items: [item('staff', t.nav.staff), item('settings', t.nav.settings)],
+    })
   }
 
+  const otherLocale: Locale = locale === 'fr' ? 'ar' : 'fr'
+
   return (
-    <main
+    <SchoolNav
       dir={direction(locale)}
-      lang={locale}
-      className="min-h-screen bg-zinc-50 px-6 py-10 dark:bg-black"
+      locale={locale}
+      schoolName={school.name}
+      pageTitle={t.nav[active]}
+      appName={appName}
+      groups={groups}
+      active={active}
+      schoolsHref={`/${locale}/schools`}
+      schoolsLabel={t.nav.schools}
+      switchHref={`/${otherLocale}/schools/${schoolId}/${active}`}
+      switchLabel={t.a11y.language}
+      labels={{
+        skipToContent: t.a11y.skipToContent,
+        openMenu: t.a11y.openMenu,
+        closeMenu: t.a11y.closeMenu,
+        mainNav: t.a11y.mainNav,
+        language: t.a11y.language,
+      }}
     >
-      <div className="mx-auto w-full max-w-5xl">
-        <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">
-              {messages[locale].app.name}
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-              {school.name}
-            </h1>
-          </div>
-          <Link
-            href={`/${locale}/schools`}
-            className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-200"
-          >
-            {t.nav.schools}
-          </Link>
-        </div>
-
-        <nav className="mt-6 flex flex-wrap gap-2 border-b border-zinc-200 pb-4 dark:border-zinc-800 print:hidden">
-          {nav.map((item) => (
-            <Link
-              key={item.key}
-              href={item.href}
-              aria-current={item.key === active ? 'page' : undefined}
-              className={
-                item.key === active
-                  ? 'rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white dark:bg-emerald-600'
-                  : 'rounded-full px-4 py-2 text-sm font-medium text-zinc-600 transition hover:text-emerald-700 dark:text-zinc-300 dark:hover:text-emerald-400'
-              }
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="mt-8">{children}</div>
-      </div>
-    </main>
+      {children}
+    </SchoolNav>
   )
 }

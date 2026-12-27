@@ -98,10 +98,10 @@ export default async function GradesPage({
     <SchoolShell locale={locale} schoolId={schoolId} active="grades">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.grades.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.grades.subtitle}
           </p>
         </header>
@@ -230,15 +230,15 @@ export default async function GradesPage({
           </section>
 
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.grades.recent.title}
             </h3>
             {grades.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-sm text-muted-foreground">
                 {t.grades.recent.empty}
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="mt-3 divide-y divide-border">
                 {grades.map((grade) => {
                   const student = pickEmbedded(grade.students)
                   const item = pickEmbedded(grade.classes)
@@ -248,10 +248,10 @@ export default async function GradesPage({
                       className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                     >
                       <div>
-                        <p className="font-medium text-zinc-950 dark:text-white">
+                        <p className="font-medium text-foreground">
                           {grade.subject} — {grade.value}/20
                         </p>
-                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="text-sm text-muted-foreground">
                           {student
                             ? `${student.last_name} ${student.first_name}`
                             : '—'}
@@ -259,7 +259,7 @@ export default async function GradesPage({
                           {termLabel(t.grades.terms, grade.term)}
                         </p>
                       </div>
-                      <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                      <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
                         {t.grades.form.coefficient} {Number(grade.coefficient)}
                       </span>
                     </li>

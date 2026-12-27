@@ -84,10 +84,10 @@ export default async function HomeworkPage({
     <SchoolShell locale={locale} schoolId={schoolId} active="homework">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.homework.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.homework.subtitle}
           </p>
         </header>
@@ -172,11 +172,11 @@ export default async function HomeworkPage({
 
           <section className={cardClass}>
             {homework.length === 0 ? (
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="text-sm text-muted-foreground">
                 {t.homework.list.empty}
               </p>
             ) : (
-              <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="divide-y divide-border">
                 {homework.map((item) => {
                   const className = pickEmbedded(item.classes)
                   const year =
@@ -190,21 +190,21 @@ export default async function HomeworkPage({
                       className="py-3 first:pt-0 last:pb-0"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-medium text-zinc-950 dark:text-white">
+                        <p className="font-medium text-foreground">
                           {item.title}
                         </p>
-                        <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                        <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
                           {item.due_date
                             ? `${t.homework.list.due} : ${item.due_date}`
                             : t.homework.list.noDue}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         {className ? `${className.name}` : '—'}
                         {year ? ` · ${year.label}` : ''}
                       </p>
                       {item.description ? (
-                        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="mt-1 text-sm text-muted-foreground">
                           {item.description}
                         </p>
                       ) : null}

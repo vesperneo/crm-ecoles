@@ -62,10 +62,10 @@ export default async function NotificationsPage({
       <div className="space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">
               {t.notifications.title}
             </h2>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-muted-foreground">
               {t.notifications.subtitle}
             </p>
           </div>
@@ -87,21 +87,21 @@ export default async function NotificationsPage({
 
         <div className={canBroadcast ? 'grid gap-6 lg:grid-cols-2' : ''}>
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.notifications.inbox.title}
               {unreadCount > 0 ? (
-                <span className="ms-2 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <span className="ms-2 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary-soft-foreground">
                   {unreadCount} {t.notifications.unreadWord}
                 </span>
               ) : null}
             </h3>
 
             {notifications.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-sm text-muted-foreground">
                 {t.notifications.inbox.empty}
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="mt-3 divide-y divide-border">
                 {notifications.map((notification) => (
                   <li
                     key={notification.id}
@@ -111,24 +111,24 @@ export default async function NotificationsPage({
                       <p
                         className={
                           notification.readAt === null
-                            ? 'font-semibold text-zinc-950 dark:text-white'
-                            : 'font-medium text-zinc-700 dark:text-zinc-300'
+                            ? 'font-semibold text-foreground'
+                            : 'font-medium text-foreground'
                         }
                       >
                         {notification.title}
                       </p>
                       {notification.body ? (
-                        <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
+                        <p className="mt-0.5 text-sm text-muted-foreground">
                           {notification.body}
                         </p>
                       ) : null}
-                      <p className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {notification.createdAt.slice(0, 10)}
                       </p>
                     </div>
                     {notification.readAt === null ? (
                       <div className="flex shrink-0 items-center gap-2">
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary-soft-foreground">
                           {t.notifications.unread}
                         </span>
                         <div className="w-32">
@@ -162,7 +162,7 @@ export default async function NotificationsPage({
 
           {canBroadcast ? (
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.notifications.broadcast.title}
               </h3>
               <ActionForm

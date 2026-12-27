@@ -100,7 +100,7 @@ export default async function ReceiptPage({
         <div className="flex items-center justify-between print:hidden">
           <Link
             href={`/${locale}/schools/${schoolId}/payments`}
-            className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-200"
+            className="inline-flex min-h-11 items-center rounded-lg border border-control px-4 py-2 text-sm font-medium text-foreground transition-colors duration-200 hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             {t.receipt.back}
           </Link>
@@ -130,9 +130,9 @@ export default async function ReceiptPage({
             </p>
           </div>
 
-          <h1 className="mt-6 text-2xl font-semibold">
+          <h2 className="mt-6 text-2xl font-semibold">
             {t.receipt.title} — {payment.receipt_no}
-          </h1>
+          </h2>
           <p className="mt-1 text-sm text-zinc-500">
             {t.receipt.date} : {payment.paid_on}
           </p>

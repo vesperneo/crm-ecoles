@@ -125,22 +125,22 @@ export default async function InvoicesPage({
 
   const statusBadgeClass = (status: string): string => {
     if (status === 'paid') {
-      return 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+      return 'rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground'
     }
     if (status === 'partial') {
-      return 'rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+      return 'rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent-soft-foreground'
     }
-    return 'rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300'
+    return 'rounded-full bg-danger-soft px-3 py-1 text-xs font-medium text-danger-soft-foreground'
   }
 
   return (
     <SchoolShell locale={locale} schoolId={schoolId} active="invoices">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.invoices.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.invoices.subtitle}
           </p>
         </header>
@@ -149,16 +149,16 @@ export default async function InvoicesPage({
           <section className={cardClass}>
             <Link
               href={`/${locale}/schools/${schoolId}/invoices`}
-              className="text-sm font-medium text-emerald-700 transition hover:text-emerald-800 dark:text-emerald-400"
+              className="text-sm font-medium text-primary transition-colors duration-200 hover:text-primary-hover"
             >
               {t.invoices.detail.back}
             </Link>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+                <h3 className="text-lg font-semibold text-foreground">
                   {detail.invoice.label}
                 </h3>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                <p className="text-sm text-muted-foreground">
                   {studentName(detail.invoice.student_id)}
                   {detail.invoice.due_date
                     ? ` · ${t.invoices.detail.dueDate} : ${detail.invoice.due_date}`
@@ -173,42 +173,42 @@ export default async function InvoicesPage({
 
             <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
               <div>
-                <dt className="text-zinc-500 dark:text-zinc-400">
+                <dt className="text-muted-foreground">
                   {t.invoices.detail.amount}
                 </dt>
-                <dd className="font-semibold text-zinc-950 dark:text-white">
+                <dd className="font-semibold text-foreground">
                   {detail.invoice.amount}
                 </dd>
               </div>
               <div>
-                <dt className="text-zinc-500 dark:text-zinc-400">
+                <dt className="text-muted-foreground">
                   {t.invoices.detail.paid}
                 </dt>
-                <dd className="font-semibold text-zinc-950 dark:text-white">
+                <dd className="font-semibold text-foreground">
                   {detail.paid}
                 </dd>
               </div>
               <div>
-                <dt className="text-zinc-500 dark:text-zinc-400">
+                <dt className="text-muted-foreground">
                   {t.invoices.detail.remaining}
                 </dt>
-                <dd className="font-semibold text-zinc-950 dark:text-white">
+                <dd className="font-semibold text-foreground">
                   {detail.invoice.amount - detail.paid}
                 </dd>
               </div>
             </dl>
 
-            <h4 className="mt-6 text-sm font-semibold text-zinc-950 dark:text-white">
+            <h4 className="mt-6 text-sm font-semibold text-foreground">
               {t.invoices.detail.payments}
             </h4>
             {detail.payments.length === 0 ? (
-              <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-2 text-sm text-muted-foreground">
                 {t.invoices.detail.noPayments}
               </p>
             ) : (
               <table className="mt-2 w-full text-sm">
                 <thead>
-                  <tr className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                  <tr className="border-b border-border text-muted-foreground">
                     <th className="py-2 text-start font-medium">
                       {t.invoices.detail.receipt}
                     </th>
@@ -223,29 +223,29 @@ export default async function InvoicesPage({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+                <tbody className="divide-y divide-border">
                   {detail.payments.map((payment) => (
                     <tr key={payment.id}>
-                      <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                      <td className="py-2 text-foreground">
                         <Link
                           href={`/${locale}/schools/${schoolId}/receipts/${payment.id}`}
-                          className="text-emerald-700 transition hover:text-emerald-800 dark:text-emerald-400"
+                          className="text-primary transition-colors duration-200 hover:text-primary-hover"
                         >
                           {payment.receipt_no}
                         </Link>
                         {payment.voided_at != null ? (
-                          <span className="ms-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                          <span className="ms-2 rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger-soft-foreground">
                             {t.payments.voidedBadge}
                           </span>
                         ) : null}
                       </td>
-                      <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                      <td className="py-2 text-foreground">
                         {payment.paid_on}
                       </td>
-                      <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                      <td className="py-2 text-foreground">
                         {methodLabels[payment.method] ?? payment.method}
                       </td>
-                      <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                      <td className="py-2 text-foreground">
                         {payment.amount}
                       </td>
                     </tr>
@@ -255,8 +255,8 @@ export default async function InvoicesPage({
             )}
 
             {canWriteAccounting ? (
-              <div className="mt-6 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-                <h4 className="text-sm font-semibold text-zinc-950 dark:text-white">
+              <div className="mt-6 border-t border-border pt-6">
+                <h4 className="text-sm font-semibold text-foreground">
                   {t.invoices.edit.title}
                 </h4>
                 <div className="mt-3">
@@ -421,21 +421,21 @@ export default async function InvoicesPage({
 
           <section className={cardClass}>
             {invoices.length === 0 ? (
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="text-sm text-muted-foreground">
                 {t.invoices.list.empty}
               </p>
             ) : (
-              <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="divide-y divide-border">
                 {invoices.map((invoice) => (
                   <li
                     key={invoice.id}
                     className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                   >
                     <div>
-                      <p className="font-medium text-zinc-950 dark:text-white">
+                      <p className="font-medium text-foreground">
                         {invoice.label} — {invoice.amount}
                       </p>
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                      <p className="text-sm text-muted-foreground">
                         {studentName(invoice.student_id)}
                         {invoice.due_date
                           ? ` · ${t.invoices.list.dueDate} : ${invoice.due_date}`
@@ -448,7 +448,7 @@ export default async function InvoicesPage({
                       </span>
                       <Link
                         href={`?view=${invoice.id}`}
-                        className="rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-200"
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-control px-4 text-xs font-semibold text-foreground transition-colors duration-200 hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                       >
                         {t.invoices.list.details}
                       </Link>

@@ -103,10 +103,10 @@ export default async function TimetablePage({
     <SchoolShell locale={locale} schoolId={schoolId} active="timetable">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.timetable.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.timetable.subtitle}
           </p>
         </header>
@@ -138,7 +138,7 @@ export default async function TimetablePage({
             </div>
             <button
               type="submit"
-              className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               {t.timetable.view}
             </button>
@@ -147,14 +147,14 @@ export default async function TimetablePage({
 
         {!selectedClass ? (
           <section className={cardClass}>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="text-sm text-muted-foreground">
               {t.timetable.pickClass}
             </p>
           </section>
         ) : (
           <>
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {selectedYear
                   ? `${selectedClass.name} — ${selectedYear.label}`
                   : selectedClass.name}
@@ -163,11 +163,11 @@ export default async function TimetablePage({
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr>
-                      <th className="border border-zinc-200 px-2 py-1 dark:border-zinc-800" />
+                      <th className="border border-border px-2 py-1" />
                       {DAYS.map((day) => (
                         <th
                           key={day}
-                          className="border border-zinc-200 px-2 py-1 text-start font-medium text-zinc-700 dark:border-zinc-800 dark:text-zinc-300"
+                          className="border border-border px-2 py-1 text-start font-medium text-foreground"
                         >
                           {dayLabels[String(day)]}
                         </th>
@@ -179,7 +179,7 @@ export default async function TimetablePage({
                       <tr>
                         <td
                           colSpan={DAYS.length + 1}
-                          className="border border-zinc-200 px-2 py-4 text-center text-zinc-500 dark:border-zinc-800 dark:text-zinc-400"
+                          className="border border-border px-2 py-4 text-center text-muted-foreground"
                         >
                           {t.timetable.entries.empty}
                         </td>
@@ -187,7 +187,7 @@ export default async function TimetablePage({
                     ) : (
                       gridPeriods.map((period) => (
                         <tr key={period}>
-                          <td className="border border-zinc-200 px-2 py-1 text-center font-medium text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
+                          <td className="border border-border px-2 py-1 text-center font-medium text-foreground">
                             {period}
                           </td>
                           {DAYS.map((day) => {
@@ -195,15 +195,15 @@ export default async function TimetablePage({
                             return (
                               <td
                                 key={day}
-                                className="border border-zinc-200 px-2 py-1 align-top dark:border-zinc-800"
+                                className="border border-border px-2 py-1 align-top"
                               >
                                 {cell ? (
                                   <>
-                                    <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                                    <span className="font-medium text-foreground">
                                       {cell.subject}
                                     </span>
                                     {cell.room ? (
-                                      <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                                      <span className="block text-xs text-muted-foreground">
                                         {cell.room}
                                       </span>
                                     ) : null}
@@ -221,7 +221,7 @@ export default async function TimetablePage({
             </section>
 
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.timetable.add.title}
               </h3>
               <ActionForm
@@ -328,21 +328,21 @@ export default async function TimetablePage({
             </section>
 
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.timetable.entries.title}
               </h3>
               {entries.length === 0 ? (
-                <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+                <p className="mt-3 text-sm text-muted-foreground">
                   {t.timetable.entries.empty}
                 </p>
               ) : (
-                <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+                <ul className="mt-3 divide-y divide-border">
                   {entries.map((entry) => (
                     <li
                       key={entry.id}
                       className="flex flex-wrap items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
                     >
-                      <span className="text-sm text-zinc-800 dark:text-zinc-200">
+                      <span className="text-sm text-foreground">
                         {dayLabels[String(entry.day_of_week)]} —{' '}
                         {t.timetable.add.period} {entry.period} —{' '}
                         {entry.subject}

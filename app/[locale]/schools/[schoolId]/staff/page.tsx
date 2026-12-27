@@ -63,25 +63,25 @@ export default async function StaffPage({
     <SchoolShell locale={locale} schoolId={schoolId} active="staff">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.staff.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.staff.subtitle}
           </p>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.staff.list.title}
             </h3>
             {members.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-sm text-muted-foreground">
                 {t.staff.list.empty}
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="mt-3 divide-y divide-border">
                 {members.map((member) => {
                   const email =
                     emails.get(member.user_id) ?? member.user_id
@@ -92,10 +92,10 @@ export default async function StaffPage({
                       className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                     >
                       <div>
-                        <p className="font-medium text-zinc-950 dark:text-white">
+                        <p className="font-medium text-foreground">
                           {email}
                         </p>
-                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="text-sm text-muted-foreground">
                           {roleLabels[member.role] ?? member.role}
                         </p>
                       </div>
@@ -134,7 +134,7 @@ export default async function StaffPage({
           </section>
 
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.staff.invite.title}
             </h3>
             <ActionForm

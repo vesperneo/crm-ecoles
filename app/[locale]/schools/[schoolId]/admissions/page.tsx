@@ -34,12 +34,12 @@ type LeadRow = {
 
 function statusBadgeClass(status: string): string {
   if (status === 'enrolled') {
-    return 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+    return 'rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground'
   }
   if (status === 'lost') {
-    return 'rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300'
+    return 'rounded-full bg-danger-soft px-3 py-1 text-xs font-medium text-danger-soft-foreground'
   }
-  return 'rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+  return 'rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground'
 }
 
 export default async function AdmissionsPage({
@@ -75,21 +75,21 @@ export default async function AdmissionsPage({
     <SchoolShell locale={locale} schoolId={schoolId} active="admissions">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.admissions.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.admissions.subtitle}
           </p>
         </header>
 
         <section className={cardClass}>
           {leads.length === 0 ? (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="text-sm text-muted-foreground">
               {t.admissions.empty}
             </p>
           ) : (
-            <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+            <ul className="divide-y divide-border">
               {leads.map((lead) => (
                 <li
                   key={lead.id}
@@ -97,23 +97,23 @@ export default async function AdmissionsPage({
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium text-zinc-950 dark:text-white">
+                      <p className="font-medium text-foreground">
                         {lead.last_name} {lead.first_name}
                       </p>
                       <span className={statusBadgeClass(lead.status)}>
                         {leadStatuses[lead.status] ?? lead.status}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       {lead.email}
                       {lead.phone ? ` · ${lead.phone}` : ''}
                     </p>
-                    <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       {t.admissions.list.desired} : {t.cycles[lead.desired_cycle]}{' '}
                       · {lead.desired_level}
                     </p>
                     {lead.notes ? (
-                      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         {t.admissions.list.notes} : {lead.notes}
                       </p>
                     ) : null}
@@ -145,7 +145,7 @@ export default async function AdmissionsPage({
         </section>
 
         <section className={cardClass}>
-          <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+          <h3 className="text-lg font-semibold text-foreground">
             {t.admissions.create.title}
           </h3>
           <ActionForm

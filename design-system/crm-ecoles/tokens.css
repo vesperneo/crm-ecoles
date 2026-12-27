@@ -1,0 +1,78 @@
+/* Design Tokens - synchronized from app/globals.css */
+/* Do not edit directly: run `npm run tokens:sync` after changing app/globals.css. */
+
+/* === LIGHT === */
+:root {
+  --color-background: #f0fdfa;
+  --color-foreground: #134e4a;
+  --color-card: #ffffff;
+  --color-card-foreground: #134e4a;
+  --color-muted: #e8f1f4;
+  --color-muted-foreground: #475569;
+  --color-border: #cfe5e2;
+  --color-control-border: #64748b;
+  --color-primary: #0f766e;
+  --color-primary-hover: #115e59;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #ccfbf1;
+  --color-primary-soft-foreground: #115e59;
+  --color-secondary: #14b8a6;
+  --color-on-secondary: #042f2e;
+  --color-accent: #d97706;
+  --color-on-accent: #000000;
+  --color-accent-soft: #fef3c7;
+  --color-accent-soft-foreground: #92400e;
+  --color-destructive: #dc2626;
+  --color-on-destructive: #ffffff;
+  --color-danger-soft: #fee2e2;
+  --color-danger-soft-foreground: #991b1b;
+  --color-success: #15803d;
+  --color-success-soft: #dcfce7;
+  --color-success-soft-foreground: #166534;
+  --color-ring: #0f766e;
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 8px;
+  --space-lg: 12px;
+  --space-xl: 16px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+  --font-heading: "Fira Code", "Noto Naskh Arabic", ui-monospace, SFMono-Regular, monospace;
+  --font-body: "Fira Sans", "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Fira Code", ui-monospace, SFMono-Regular, monospace;
+  --font-arabic: "Noto Sans Arabic", "Fira Sans", sans-serif;
+  --font-arabic-heading: "Noto Naskh Arabic", "Noto Sans Arabic", serif;
+}
+
+/* === DARK === */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background: #0b1416;
+    --color-foreground: #e6f4f1;
+    --color-card: #112022;
+    --color-card-foreground: #e6f4f1;
+    --color-muted: #182b2e;
+    --color-muted-foreground: #9fb8b4;
+    --color-border: #2a4346;
+    --color-control-border: #7fa5a2;
+    --color-primary: #2dd4bf;
+    --color-primary-hover: #5eead4;
+    --color-on-primary: #042f2e;
+    --color-primary-soft: #0f3b38;
+    --color-primary-soft-foreground: #99f6e4;
+    --color-secondary: #2dd4bf;
+    --color-on-secondary: #042f2e;
+    --color-accent: #f59e0b;
+    --color-on-accent: #1c1917;
+    --color-accent-soft: #3b2a0b;
+    --color-accent-soft-foreground: #fcd34d;
+    --color-destructive: #f87171;
+    --color-on-destructive: #1c1917;
+    --color-danger-soft: #3b1414;
+    --color-danger-soft-foreground: #fca5a5;
+    --color-success: #4ade80;
+    --color-success-soft: #0f2e1f;
+    --color-success-soft-foreground: #86efac;
+    --color-ring: #5eead4;
+  }
+}

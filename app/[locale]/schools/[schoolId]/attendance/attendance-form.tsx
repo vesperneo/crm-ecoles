@@ -109,27 +109,27 @@ export function AttendanceForm({
             {classStudents.map((student) => (
               <div
                 key={student.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 px-3 py-2 dark:border-zinc-800"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-3 py-2"
               >
-                <span className="text-sm text-zinc-800 dark:text-zinc-200">
+                <span className="text-sm text-foreground">
                   {student.label}
                 </span>
                 <span className="flex gap-4">
-                  <label className="flex items-center gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">
+                  <label className="flex items-center gap-1.5 text-sm text-foreground">
                     <input
                       type="checkbox"
                       name={`absent_${student.id}`}
                       value="absent"
-                      className="size-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500 dark:border-zinc-700"
+                      className="size-4 rounded border-control text-primary accent-primary focus:ring-ring"
                     />
                     {labels.absent}
                   </label>
-                  <label className="flex items-center gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">
+                  <label className="flex items-center gap-1.5 text-sm text-foreground">
                     <input
                       type="checkbox"
                       name={`justified_${student.id}`}
                       value="justified"
-                      className="size-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500 dark:border-zinc-700"
+                      className="size-4 rounded border-control text-primary accent-primary focus:ring-ring"
                     />
                     {labels.justified}
                   </label>
@@ -138,12 +138,12 @@ export function AttendanceForm({
             ))}
           </fieldset>
         ) : (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="text-sm text-muted-foreground">
             {labels.noStudent}
           </p>
         )
       ) : (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="text-sm text-muted-foreground">
           {labels.pickClass}
         </p>
       )}

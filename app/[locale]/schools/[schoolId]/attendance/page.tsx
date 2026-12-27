@@ -96,10 +96,10 @@ export default async function AttendancePage({
     <SchoolShell locale={locale} schoolId={schoolId} active="attendance">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.attendance.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.attendance.subtitle}
           </p>
         </header>
@@ -142,15 +142,15 @@ export default async function AttendancePage({
           </section>
 
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.attendance.recent.title}
             </h3>
             {attendance.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-3 text-sm text-muted-foreground">
                 {t.attendance.recent.empty}
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="mt-3 divide-y divide-border">
                 {attendance.map((row) => {
                   const student = pickEmbedded(row.students)
                   const item = pickEmbedded(row.classes)
@@ -160,21 +160,21 @@ export default async function AttendancePage({
                       className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                     >
                       <div>
-                        <p className="font-medium text-zinc-950 dark:text-white">
+                        <p className="font-medium text-foreground">
                           {student
                             ? `${student.last_name} ${student.first_name}`
                             : '—'}
                           {item ? ` · ${item.name}` : ''}
                         </p>
-                        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="text-sm text-muted-foreground">
                           {row.academic_date}
                         </p>
                       </div>
                       <span
                         className={
                           row.status === 'absent'
-                            ? 'rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300'
-                            : 'rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+                            ? 'rounded-full bg-danger-soft px-3 py-1 text-xs font-medium text-danger-soft-foreground'
+                            : 'rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground'
                         }
                       >
                         {attendanceStatuses[row.status] ?? row.status}

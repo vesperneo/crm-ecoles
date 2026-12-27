@@ -89,29 +89,29 @@ export default async function MaternellePage({
     <SchoolShell locale={locale} schoolId={schoolId} active="maternelle">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.maternelle.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.maternelle.subtitle}
           </p>
         </header>
 
         {!initialized ? (
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.maternelle.initialize.title}
             </h3>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="mt-2 text-sm text-muted-foreground">
               {t.maternelle.initialize.hint}
             </p>
             <div className="mt-4 space-y-3">
               {defaultDomains.map((domain) => (
                 <div key={domain}>
-                  <p className="text-sm font-medium text-zinc-950 dark:text-white">
+                  <p className="text-sm font-medium text-foreground">
                     {domain}
                   </p>
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  <p className="text-sm text-muted-foreground">
                     {defaultsByDomain.get(domain)?.join(' · ')}
                   </p>
                 </div>
@@ -133,21 +133,21 @@ export default async function MaternellePage({
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.maternelle.list.title}
               </h3>
               {domains.map((domain) => (
                 <div key={domain} className="mt-4">
-                  <p className="text-sm font-semibold text-zinc-950 dark:text-white">
+                  <p className="text-sm font-semibold text-foreground">
                     {domain}
                   </p>
-                  <ul className="mt-1 divide-y divide-zinc-200 dark:divide-zinc-800">
+                  <ul className="mt-1 divide-y divide-border">
                     {(byDomain.get(domain) ?? []).map((competency) => (
                       <li
                         key={competency.id}
                         className="flex flex-wrap items-center justify-between gap-2 py-2"
                       >
-                        <span className="text-sm text-zinc-800 dark:text-zinc-200">
+                        <span className="text-sm text-foreground">
                           {competency.label}
                           {!competency.is_active
                             ? ` · ${t.maternelle.inactive}`
@@ -222,7 +222,7 @@ export default async function MaternellePage({
             </section>
 
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.maternelle.add.title}
               </h3>
               <ActionForm

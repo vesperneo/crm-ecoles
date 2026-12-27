@@ -73,29 +73,29 @@ export default async function LevelsPage({
     <SchoolShell locale={locale} schoolId={schoolId} active="levels">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.levels.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.levels.subtitle}
           </p>
         </header>
 
         {!initialized ? (
           <section className={cardClass}>
-            <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {t.levels.initialize.title}
             </h3>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="mt-2 text-sm text-muted-foreground">
               {t.levels.initialize.hint}
             </p>
             <div className="mt-4 space-y-3">
               {CYCLES.map((cycle) => (
                 <div key={cycle}>
-                  <p className="text-sm font-medium text-zinc-950 dark:text-white">
+                  <p className="text-sm font-medium text-foreground">
                     {t.cycles[cycle]}
                   </p>
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  <p className="text-sm text-muted-foreground">
                     {LEVELS_BY_CYCLE[cycle].join(' · ')}
                   </p>
                 </div>
@@ -117,7 +117,7 @@ export default async function LevelsPage({
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.levels.list.title}
               </h3>
               {CYCLES.map((cycle) => {
@@ -125,16 +125,16 @@ export default async function LevelsPage({
                 if (cycleLevels.length === 0) return null
                 return (
                   <div key={cycle} className="mt-4">
-                    <p className="text-sm font-semibold text-zinc-950 dark:text-white">
+                    <p className="text-sm font-semibold text-foreground">
                       {t.cycles[cycle]}
                     </p>
-                    <ul className="mt-1 divide-y divide-zinc-200 dark:divide-zinc-800">
+                    <ul className="mt-1 divide-y divide-border">
                       {cycleLevels.map((level) => (
                         <li
                           key={level.id}
                           className="flex flex-wrap items-center justify-between gap-2 py-2"
                         >
-                          <span className="text-sm text-zinc-800 dark:text-zinc-200">
+                          <span className="text-sm text-foreground">
                             {level.label}
                             {!level.is_active
                               ? ` · ${t.levels.inactive}`
@@ -210,7 +210,7 @@ export default async function LevelsPage({
             </section>
 
             <section className={cardClass}>
-              <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 {t.levels.add.title}
               </h3>
               <ActionForm

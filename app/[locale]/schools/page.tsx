@@ -1,10 +1,13 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { Suspense } from 'react'
+import { SchoolIcon, SlidersHorizontalIcon } from '@/components/icons'
 import { direction, listMySchools, type Locale } from '@/lib/schools'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
+import { secondaryButtonClass } from '@/lib/ui'
 import ar from '@/messages/ar.json'
 import fr from '@/messages/fr.json'
+import { LocaleSwitch } from '../locale-switch'
 
 const messages = { fr, ar }
 
@@ -16,6 +19,9 @@ function resolveLocale(value: string): Locale {
   if (value === 'fr' || value === 'ar') return value
   notFound()
 }
+
+const primaryLinkClass =
+  'mt-5 inline-flex min-h-11 w-fit cursor-pointer items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card'
 
 async function SchoolsContent({ locale }: { locale: Locale }) {
   const t = messages[locale]
@@ -36,18 +42,20 @@ async function SchoolsContent({ locale }: { locale: Locale }) {
   const platformLink = isAdmin ? (
     <Link
       href={`/${locale}/platform`}
-      className="inline-block rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-200"
+      className={`${secondaryButtonClass} mb-6`}
     >
+      <SlidersHorizontalIcon className="size-4" />
       {t.platform.link}
     </Link>
   ) : null
 
   if (schools.length === 0) {
     return (
-      <div className="space-y-6">
+      <div>
         {platformLink}
-        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center dark:border-zinc-700 dark:bg-zinc-950">
-          <p className="text-base font-medium text-zinc-700 dark:text-zinc-200">
+        <div className="rounded-xl border border-dashed border-control bg-card px-6 py-10 text-center">
+          <SchoolIcon className="mx-auto size-8 text-muted-foreground" />
+          <p className="mt-3 text-base font-medium text-foreground">
             {t.schools.empty}
           </p>
         </div>
@@ -56,22 +64,30 @@ async function SchoolsContent({ locale }: { locale: Locale }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div>
       {platformLink}
       <ul className="grid gap-4 sm:grid-cols-2">
         {schools.map((school) => (
           <li
             key={school.id}
-            className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
+            className="flex flex-col rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm transition-shadow duration-200 hover:shadow-md"
           >
-            <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">
-              {school.name}
-            </h2>
+            <div className="flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft font-heading text-sm font-semibold text-primary-soft-foreground"
+              >
+                {school.name.trim().charAt(0).toUpperCase()}
+              </span>
+              <h2 className="min-w-0 pt-1.5 text-base font-semibold text-foreground">
+                {school.name}
+              </h2>
+            </div>
             <div className="mt-4 flex flex-wrap gap-2">
               {school.roles.map((role) => (
                 <span
                   key={role}
-                  className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  className="rounded-md bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-soft-foreground"
                 >
                   {t.schools.roles[role]}
                 </span>
@@ -82,7 +98,7 @@ async function SchoolsContent({ locale }: { locale: Locale }) {
             ) ? (
               <Link
                 href={`/${locale}/schools/${school.id}/students`}
-                className="mt-4 inline-block rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                className={primaryLinkClass}
               >
                 {t.schools.manage}
               </Link>
@@ -107,25 +123,45 @@ export default async function SchoolsPage({
     <main
       dir={direction(locale)}
       lang={locale}
-      className="min-h-screen bg-zinc-50 px-6 py-16 dark:bg-black"
+      className="min-h-dvh bg-background px-4 py-10 text-foreground sm:px-6 sm:py-14"
     >
-      <div className="mx-auto w-full max-w-3xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400">
-          {t.app.name}
-        </p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-          {t.schools.title}
-        </h1>
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          {t.schools.subtitle}
-        </p>
+      <div className="mx-auto w-full max-w-4xl">
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary font-heading text-lg font-semibold text-on-primary"
+            >
+              C
+            </span>
+            <div>
+              <p className="font-heading text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+                {t.app.name}
+              </p>
+              <h1 className="mt-1 text-3xl font-semibold tracking-tight text-foreground">
+                {t.schools.title}
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t.schools.subtitle}
+              </p>
+            </div>
+          </div>
+          <LocaleSwitch
+            locale={locale}
+            paths={{ fr: '/fr/schools', ar: '/ar/schools' }}
+            label={t.login.language}
+          />
+        </header>
 
-        <div className="mt-10">
+        <div className="mt-8">
           <Suspense
             fallback={
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+              <div
+                role="status"
+                className="rounded-xl border border-border bg-card px-5 py-6 text-sm text-muted-foreground"
+              >
                 {t.schools.loading}
-              </p>
+              </div>
             }
           >
             <SchoolsContent locale={locale} />

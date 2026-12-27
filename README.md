@@ -7,6 +7,7 @@ SaaS multi-écoles (Maroc) : admissions, scolarité (élèves, classes, absences
 - Next.js 16 (App Router, Cache Components, Server Actions), TypeScript, Tailwind CSS 4
 - Supabase : PostgreSQL (RLS), Auth, Storage
 - Vitest — tests d'intégration contre un projet Supabase (`.env.test`)
+- Playwright — tests e2e Chromium (login FR/AR, shell école, clavier, RTL, 375/768/1024/1440)
 
 ## Variables d'environnement
 
@@ -31,9 +32,13 @@ npm run build      # build de production
 npm run lint       # eslint
 npx tsc --noEmit   # typecheck
 npm test           # vitest run (fichiers séquentiels — voir ci-dessous)
+npm run test:e2e   # build + Playwright Chromium (serveur local port 3100)
+npm run tokens:sync # régénère design-system/crm-ecoles/tokens.{json,css} depuis app/globals.css
 ```
 
 Les tests tournent en séquentiel (`vitest.config.ts`) : la suite crée ~80 utilisateurs d'auth par run ; en parallèle, le projet Supabase hébergé atteint son rate limit d'auth. Si un run complet échoue avec « Request rate limit reached », le quota doit récupérer (quelques minutes de repos) : relancer plus tard, ou lancer les fichiers isolément (`npx vitest run tests/<fichier>.test.ts`). Une base Supabase locale (`supabase start`, Docker) supprimerait cette contrainte — pivot à envisager pour la CI.
+
+Les tests e2e Playwright nécessitent Chromium (`npx playwright install chromium`) et les variables Supabase de `.env.local` / `.env.test`. Le setup global crée (ou réutilise) un utilisateur et une école synthétiques (`role = direction`) mémorisés dans `e2e/.auth/fixture.json` (dossier ignoré par git, jamais à committer), se connecte une fois et écrit la session dans `e2e/.auth/state.json`. La session est supprimée en fin de run ; l'école et l'utilisateur de test restent en base, comme pour la suite Vitest, car le garde-fou SQL `last_direction` interdit de supprimer le dernier membre direction d'une école. Supprimer `e2e/.auth/` force la création d'un nouveau fixture. `playwright.config.ts` lance `next build` puis `next start -p 3100` ; un serveur déjà présent sur ce port est réutilisé hors CI. Les tokens de design sont synchronisés depuis `app/globals.css` par `npm run tokens:sync` et contrôlés par `tests/design_tokens.test.ts`.
 
 ## Migrations
 

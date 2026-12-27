@@ -37,29 +37,29 @@ export default async function ImportPage({
     <SchoolShell locale={locale} schoolId={schoolId} active="import">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.import.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.import.subtitle}
           </p>
         </header>
 
         <section className={cardClass}>
-          <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+          <h3 className="text-lg font-semibold text-foreground">
             {t.import.format.title}
           </h3>
-          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-2 text-sm text-muted-foreground">
             {t.import.format.description}
           </p>
           <table className="mt-4 w-full text-sm">
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+            <tbody className="divide-y divide-border">
               {columns.map(([column, description]) => (
                 <tr key={column}>
-                  <td className="py-2 pe-4 font-mono text-zinc-800 dark:text-zinc-200">
+                  <td className="py-2 pe-4 font-mono text-foreground">
                     {column}
                   </td>
-                  <td className="py-2 text-zinc-600 dark:text-zinc-400">
+                  <td className="py-2 text-muted-foreground">
                     {description}
                   </td>
                 </tr>

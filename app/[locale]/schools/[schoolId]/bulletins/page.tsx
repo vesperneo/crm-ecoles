@@ -96,7 +96,7 @@ function LevelBadge({
   if (level === null) {
     return (
       <span
-        className={`${base} bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400`}
+        className={`${base} bg-muted text-muted-foreground`}
       >
         {notAssessedLabel}
       </span>
@@ -104,10 +104,10 @@ function LevelBadge({
   }
   const className =
     level === 'a'
-      ? `${base} bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300`
+      ? `${base} bg-primary-soft text-primary-soft-foreground`
       : level === 'eca'
-        ? `${base} bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300`
-        : `${base} bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300`
+        ? `${base} bg-accent-soft text-accent-soft-foreground`
+        : `${base} bg-muted text-muted-foreground`
   return <span className={className}>{labels[level] ?? level}</span>
 }
 
@@ -215,10 +215,10 @@ export default async function BulletinsPage({
     <SchoolShell locale={locale} schoolId={schoolId} active="bulletins">
       <div className="space-y-6">
         <header>
-          <h2 className="text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t.bulletins.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             {t.bulletins.subtitle}
           </p>
         </header>
@@ -227,16 +227,16 @@ export default async function BulletinsPage({
           <section className={cardClass}>
             <Link
               href={`/${locale}/schools/${schoolId}/bulletins`}
-              className="text-sm font-medium text-emerald-700 transition hover:text-emerald-800 dark:text-emerald-400"
+              className="text-sm font-medium text-primary transition-colors duration-200 hover:text-primary-hover"
             >
               {t.bulletins.detail.back}
             </Link>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
+                <h3 className="text-lg font-semibold text-foreground">
                   {studentName(detail.bulletin)}
                 </h3>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                <p className="text-sm text-muted-foreground">
                   {yearLabel(detail.bulletin.academic_year_id)} ·{' '}
                   {termLabel(t.bulletins.terms, detail.bulletin.term)}
                 </p>
@@ -244,8 +244,8 @@ export default async function BulletinsPage({
               <span
                 className={
                   detail.bulletin.status === 'validated'
-                    ? 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                    : 'rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+                    ? 'rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground'
+                    : 'rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground'
                 }
               >
                 {bulletinStatuses[detail.bulletin.status] ??
@@ -260,14 +260,14 @@ export default async function BulletinsPage({
                     {groupByDomain(detail.summary.competencies).map(
                       (group) => (
                         <div key={group.domain}>
-                          <h4 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                          <h4 className="text-sm font-medium text-muted-foreground">
                             {group.domain}
                           </h4>
                           <table className="mt-1 w-full text-sm">
-                            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+                            <tbody className="divide-y divide-border">
                               {group.rows.map((row) => (
                                 <tr key={row.competencyId}>
-                                  <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                                  <td className="py-2 text-foreground">
                                     {row.label}
                                   </td>
                                   <td className="py-2 text-end">
@@ -289,20 +289,20 @@ export default async function BulletinsPage({
                         </div>
                       ),
                     )}
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                    <p className="text-sm text-muted-foreground">
                       {t.bulletins.detail.maternelle.assessedCount} :{' '}
                       {detail.summary.assessedCount}/
                       {detail.summary.totalCount}
                     </p>
                   </div>
                 ) : (
-                  <p className="mt-5 text-sm text-zinc-500 dark:text-zinc-400">
+                  <p className="mt-5 text-sm text-muted-foreground">
                     {t.bulletins.detail.maternelle.noCompetencies}
                   </p>
                 )}
 
                 <div className="mt-4 text-sm">
-                  <p className="text-zinc-700 dark:text-zinc-300">
+                  <p className="text-foreground">
                     {t.bulletins.detail.absences} :{' '}
                     {detail.summary.absences.total} (
                     {t.bulletins.detail.absencesJustified} :{' '}
@@ -315,7 +315,7 @@ export default async function BulletinsPage({
                 {detail.summary.subjects.length > 0 ? (
                   <table className="mt-5 w-full text-sm">
                     <thead>
-                      <tr className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                      <tr className="border-b border-border text-muted-foreground">
                         <th className="py-2 text-start font-medium">
                           {t.bulletins.detail.subject}
                         </th>
@@ -330,19 +330,19 @@ export default async function BulletinsPage({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+                    <tbody className="divide-y divide-border">
                       {detail.summary.subjects.map((subject) => (
                         <tr key={subject.subject}>
-                          <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                          <td className="py-2 text-foreground">
                             {subject.subject}
                           </td>
-                          <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                          <td className="py-2 text-foreground">
                             {subject.average}
                           </td>
-                          <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                          <td className="py-2 text-foreground">
                             {subject.coefficientSum}
                           </td>
-                          <td className="py-2 text-zinc-800 dark:text-zinc-200">
+                          <td className="py-2 text-foreground">
                             {subject.gradesCount}
                           </td>
                         </tr>
@@ -350,20 +350,20 @@ export default async function BulletinsPage({
                     </tbody>
                   </table>
                 ) : (
-                  <p className="mt-5 text-sm text-zinc-500 dark:text-zinc-400">
+                  <p className="mt-5 text-sm text-muted-foreground">
                     {t.bulletins.detail.noGrades}
                   </p>
                 )}
 
                 <div className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
-                  <p className="text-zinc-700 dark:text-zinc-300">
+                  <p className="text-foreground">
                     {t.bulletins.detail.overall} :{' '}
-                    <span className="font-semibold text-zinc-950 dark:text-white">
+                    <span className="font-semibold text-foreground">
                       {detail.summary.overallAverage ??
                         t.bulletins.detail.noOverall}
                     </span>
                   </p>
-                  <p className="text-zinc-700 dark:text-zinc-300">
+                  <p className="text-foreground">
                     {t.bulletins.detail.absences} :{' '}
                     {detail.summary.absences.total} (
                     {t.bulletins.detail.absencesJustified} :{' '}
@@ -471,21 +471,21 @@ export default async function BulletinsPage({
 
           <section className={cardClass}>
             {bulletins.length === 0 ? (
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="text-sm text-muted-foreground">
                 {t.bulletins.list.empty}
               </p>
             ) : (
-              <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="divide-y divide-border">
                 {bulletins.map((bulletin) => (
                   <li
                     key={bulletin.id}
                     className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                   >
                     <div>
-                      <p className="font-medium text-zinc-950 dark:text-white">
+                      <p className="font-medium text-foreground">
                         {studentName(bulletin)}
                       </p>
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                      <p className="text-sm text-muted-foreground">
                         {yearLabel(bulletin.academic_year_id)} ·{' '}
                         {termLabel(t.bulletins.terms, bulletin.term)}
                       </p>
@@ -494,15 +494,15 @@ export default async function BulletinsPage({
                       <span
                         className={
                           bulletin.status === 'validated'
-                            ? 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                            : 'rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
+                            ? 'rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground'
+                            : 'rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground'
                         }
                       >
                         {bulletinStatuses[bulletin.status] ?? bulletin.status}
                       </span>
                       <Link
                         href={`?view=${bulletin.id}`}
-                        className="rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-200"
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-control px-4 text-xs font-semibold text-foreground transition-colors duration-200 hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                       >
                         {t.bulletins.list.details}
                       </Link>
