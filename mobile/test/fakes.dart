@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:crm_ecoles_mobile/data/auth_service.dart';
+import 'package:crm_ecoles_mobile/data/notification_repository.dart';
 import 'package:crm_ecoles_mobile/data/school_repository.dart';
 import 'package:crm_ecoles_mobile/data/student_progress_repository.dart';
 import 'package:crm_ecoles_mobile/data/teacher_repository.dart';
@@ -180,6 +181,63 @@ class FakeStudentProgressRepository implements StudentProgressRepository {
   ) async {
     if (error != null) throw error!;
     return maternelleProgress;
+  }
+}
+
+NotificationItem buildNotification({
+  String id = 'n1',
+  String type = 'announcement',
+  String title = 'Réunion pédagogique',
+  String? body,
+  String? readAt,
+  String createdAt = '2026-12-27T09:00:00Z',
+}) {
+  return NotificationItem(
+    id: id,
+    type: type,
+    title: title,
+    body: body,
+    readAt: readAt,
+    createdAt: createdAt,
+  );
+}
+
+/// Fake notification repository: [items] are mutated in place to simulate
+/// the server-side `read_at` update; calls are traced for assertions.
+class FakeNotificationRepository implements NotificationRepository {
+  List<NotificationItem> items = [];
+  Object? error;
+
+  final List<String> markReadCalls = [];
+  int markAllCalls = 0;
+
+  @override
+  Future<List<NotificationItem>> listNotifications(String schoolId) async {
+    if (error != null) throw error!;
+    return items;
+  }
+
+  @override
+  Future<void> markRead(String schoolId, String notificationId) async {
+    if (error != null) throw error!;
+    markReadCalls.add(notificationId);
+    items = [
+      for (final item in items)
+        if (item.id == notificationId)
+          item.copyWith(readAt: '2026-12-27T10:00:00Z')
+        else
+          item,
+    ];
+  }
+
+  @override
+  Future<void> markAllRead(String schoolId) async {
+    if (error != null) throw error!;
+    markAllCalls += 1;
+    items = [
+      for (final item in items)
+        item.isUnread ? item.copyWith(readAt: '2026-12-27T10:00:00Z') : item,
+    ];
   }
 }
 

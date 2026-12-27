@@ -70,6 +70,16 @@ void main() {
     expect(find.text('Les espaces de gestion sont disponibles sur le web.'),
         findsOneWidget);
     expect(find.text('Espace enseignant'), findsNothing);
+    // Web-only staff keep their web inbox — no mobile notifications card.
+    expect(find.text('Notifications'), findsNothing);
+  });
+
+  testWidgets('shows the notifications card for mobile roles', (tester) async {
+    await pumpHome(tester, roles: const ['parent', 'eleve']);
+
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('Mes enfants'), findsOneWidget);
+    expect(find.text('Ma scolarité'), findsOneWidget);
   });
 
   testWidgets('switch school and logout are wired', (tester) async {

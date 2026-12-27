@@ -17,6 +17,7 @@ class HomeScreen extends StatelessWidget {
     this.onOpenChildren,
     this.onOpenSelf,
     this.onOpenTeacher,
+    this.onOpenNotifications,
   });
 
   final SchoolSummary school;
@@ -27,6 +28,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onOpenChildren;
   final VoidCallback? onOpenSelf;
   final VoidCallback? onOpenTeacher;
+  final VoidCallback? onOpenNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +36,17 @@ class HomeScreen extends StatelessWidget {
     final roles = school.roles;
 
     final spaces = <Widget>[];
+    // Notifications (lot 14): mobile-channel roles only — web-only staff
+    // (direction, secrétariat, comptable) keep their web inbox.
+    if (roles.contains('parent') ||
+        roles.contains('eleve') ||
+        roles.contains('enseignant')) {
+      spaces.add(_SpaceCard(
+        icon: Icons.notifications_outlined,
+        label: strings.t(Str.notificationsTitle),
+        onTap: onOpenNotifications,
+      ));
+    }
     if (roles.contains('enseignant')) {
       spaces.add(_SpaceCard(
         icon: Icons.school_outlined,
