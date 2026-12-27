@@ -1,0 +1,195 @@
+import type { Role } from '../roles'
+import { assertActiveSchoolStaff, getAdmin } from './admin'
+
+/** Notification kinds (lot 12: announcements; more types later). */
+export const NOTIFICATION_TYPES = ['announcement'] as const
+
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
+
+export type NotificationRow = {
+  id: string
+  type: NotificationType
+  title: string
+  body: string | null
+  payload: Record<string, unknown>
+  readAt: string | null
+  createdAt: string
+}
+
+type NotificationDbRow = {
+  id: string
+  type: string
+  title: string
+  body: string | null
+  payload: Record<string, unknown> | null
+  read_at: string | null
+  created_at: string
+}
+
+/** Roles allowed to broadcast (direction + secretariat). */
+const BROADCAST_ROLES: Role[] = ['direction', 'secretariat']
+
+/** Roles that receive notifications (v1: staff only — parents get FCM push). */
+const TARGET_ROLES: readonly string[] = [
+  'direction',
+  'secretariat',
+  'comptable',
+  'enseignant',
+]
+
+export type BroadcastInput = {
+  title: string
+  body?: string
+  /** `'all'` (default) or a single target role. */
+  target?: string
+}
+
+const MAX_TITLE_LENGTH = 200
+const MAX_BODY_LENGTH = 2000
+
+function clean(value: string | null | undefined): string {
+  return (value ?? '').trim()
+}
+
+function toRow(row: NotificationDbRow): NotificationRow {
+  return {
+    id: row.id,
+    type: row.type as NotificationType,
+    title: row.title,
+    body: row.body,
+    payload: row.payload ?? {},
+    readAt: row.read_at,
+    createdAt: row.created_at,
+  }
+}
+
+/**
+ * Broadcasts an announcement to the school's staff members (direction,
+ * secretariat, comptable, enseignant), optionally filtered to one role.
+ * The caller never receives their own announcement; members holding
+ * several staff roles receive a single copy.
+ *
+ * Insertion goes through the service role — `authenticated` has no INSERT
+ * policy on `notifications` (RLS default deny).
+ */
+export async function broadcastNotification(
+  callerId: string,
+  schoolId: string,
+  input: BroadcastInput,
+): Promise<{ sent: number }> {
+  await assertActiveSchoolStaff(callerId, schoolId, BROADCAST_ROLES)
+
+  const title = clean(input.title)
+  if (!title || title.length > MAX_TITLE_LENGTH) throw new Error('invalid')
+  const body = clean(input.body)
+  if (body.length > MAX_BODY_LENGTH) throw new Error('invalid')
+
+  const target = clean(input.target) || 'all'
+  if (target !== 'all' && !TARGET_ROLES.includes(target)) {
+    throw new Error('invalid')
+  }
+
+  const admin = getAdmin()
+
+  let query = admin
+    .from('memberships')
+    .select('user_id')
+    .eq('school_id', schoolId)
+    .neq('user_id', callerId)
+    .in('role', [...TARGET_ROLES])
+  if (target !== 'all') query = query.eq('role', target)
+
+  const { data: members, error: membersError } = await query
+  if (membersError) throw membersError
+
+  // A member may hold several staff roles — one notification each.
+  const userIds = [
+    ...new Set((members ?? []).map((row) => row.user_id as string)),
+  ]
+
+  if (userIds.length === 0) return { sent: 0 }
+
+  const { error: insertError } = await admin.from('notifications').insert(
+    userIds.map((userId) => ({
+      school_id: schoolId,
+      user_id: userId,
+      type: 'announcement',
+      title,
+      body: body || null,
+      created_by: callerId,
+    })),
+  )
+  if (insertError) throw insertError
+
+  return { sent: userIds.length }
+}
+
+/** The caller's own notifications in the school, newest first. */
+export async function listMyNotifications(
+  callerId: string,
+  schoolId: string,
+  limit = 50,
+): Promise<NotificationRow[]> {
+  const admin = getAdmin()
+
+  const { data, error } = await admin
+    .from('notifications')
+    .select('id, type, title, body, payload, read_at, created_at')
+    .eq('school_id', schoolId)
+    .eq('user_id', callerId)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+
+  return ((data ?? []) as NotificationDbRow[]).map(toRow)
+}
+
+/**
+ * Marks one of the caller's notifications as read. Idempotent when already
+ * read; `notification_not_found` when the id is not theirs in the school.
+ */
+export async function markNotificationRead(
+  callerId: string,
+  schoolId: string,
+  notificationId: string,
+): Promise<void> {
+  const id = clean(notificationId)
+  if (!id) throw new Error('invalid')
+
+  const admin = getAdmin()
+
+  const { data: existing, error: selectError } = await admin
+    .from('notifications')
+    .select('id, read_at')
+    .eq('id', id)
+    .eq('school_id', schoolId)
+    .eq('user_id', callerId)
+    .maybeSingle()
+  if (selectError) throw selectError
+  if (!existing) throw new Error('notification_not_found')
+  if (existing.read_at) return
+
+  const { error } = await admin
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('school_id', schoolId)
+    .eq('user_id', callerId)
+  if (error) throw error
+}
+
+/** Marks every unread notification of the caller as read. */
+export async function markAllNotificationsRead(
+  callerId: string,
+  schoolId: string,
+): Promise<void> {
+  const admin = getAdmin()
+
+  const { error } = await admin
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('school_id', schoolId)
+    .eq('user_id', callerId)
+    .is('read_at', null)
+  if (error) throw error
+}

@@ -9,6 +9,7 @@ import fr from '@/messages/fr.json'
 const messages = { fr, ar }
 
 type Section =
+  | 'notifications'
   | 'students'
   | 'classes'
   | 'levels'
@@ -58,7 +59,14 @@ export async function SchoolShell({
   const canViewAccounting = isDirection || isSecretariat || isComptable
   if (!canViewAcademics && !canViewAccounting) notFound()
 
-  const nav: { key: Section; href: string; label: string }[] = []
+  // Notifications: every web staff member (inbox + broadcast gate inside).
+  const nav: { key: Section; href: string; label: string }[] = [
+    {
+      key: 'notifications',
+      href: `/${locale}/schools/${schoolId}/notifications`,
+      label: t.nav.notifications,
+    },
+  ]
 
   if (canViewAcademics) {
     nav.push(

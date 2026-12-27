@@ -93,7 +93,8 @@
       "payments": "Paiements",
       "import": "Import",
       "settings": "Réglages",
-      "staff": "Personnel"
+      "staff": "Personnel",
+      "notifications": "Notifications"
     },
     "select": "Sélectionner…",
     "methods": {
@@ -127,6 +128,7 @@
       "assignment_not_found": "Affectation introuvable.",
       "member_not_found": "Membre introuvable.",
       "last_direction": "Le dernier compte direction ne peut pas être révoqué.",
+      "notification_not_found": "Notification introuvable.",
       "invalid_headers": "En-têtes CSV invalides. Colonnes attendues : last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "Fichier trop volumineux : 200 lignes et 1 Mo maximum.",
       "empty_file": "Fichier vide.",
@@ -159,6 +161,9 @@
       "teacherRemoved": "Affectation retirée.",
       "memberInvited": "Invitation envoyée.",
       "memberRemoved": "Membre révoqué.",
+      "notificationSent": "Annonce envoyée.",
+      "notificationRead": "Notification marquée comme lue.",
+      "allNotificationsRead": "Toutes les notifications sont lues.",
       "levelsInitialized": "Catalogue initialisé.",
       "levelAdded": "Niveau ajouté.",
       "levelUpdated": "Niveau mis à jour.",
@@ -589,6 +594,29 @@
         "role": "Rôle",
         "submit": "Inviter",
         "pending": "Invitation…"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "subtitle": "Vos annonces et alertes de l'école.",
+      "unread": "Non lue",
+      "unreadWord": "non lues",
+      "markRead": "Marquer lu",
+      "markReadPending": "…",
+      "markAllRead": "Tout marquer lu",
+      "markAllReadPending": "…",
+      "inbox": {
+        "title": "Boîte de réception",
+        "empty": "Aucune notification."
+      },
+      "broadcast": {
+        "title": "Diffuser une annonce",
+        "subject": "Titre",
+        "body": "Message (facultatif)",
+        "target": "Destinataires",
+        "targetAll": "Tout le personnel",
+        "submit": "Envoyer l'annonce",
+        "pending": "Envoi…"
       }
     },
     "levels": {

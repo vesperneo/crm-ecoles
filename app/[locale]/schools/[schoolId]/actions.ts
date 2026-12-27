@@ -28,6 +28,11 @@ import { recordGrade } from '@/lib/server/grades'
 import { createInvoice, updateInvoice } from '@/lib/server/invoices'
 import { convertLead } from '@/lib/server/leads'
 import {
+  broadcastNotification,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '@/lib/server/notifications'
+import {
   recordPayment,
   voidPayment,
   type PaymentMethod,
@@ -69,6 +74,7 @@ const KNOWN_ERRORS = new Set([
   'assignment_not_found',
   'member_not_found',
   'last_direction',
+  'notification_not_found',
 ])
 
 const STAFF_ROLES = [
@@ -1235,6 +1241,68 @@ export async function uploadSchoolLogoAction(
     })
     revalidateSection(ctx, 'settings')
     return { ok: 'logoUploaded' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function broadcastNotificationAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  // Broadcasting is direction + secretariat only.
+  const denied = await ensureStaff(ctx)
+  if (denied) return denied
+
+  try {
+    await broadcastNotification(ctx.userId, ctx.schoolId, {
+      title: formValue(formData, 'title'),
+      body: formValue(formData, 'body'),
+      target: formValue(formData, 'target') || 'all',
+    })
+    revalidateSection(ctx, 'notifications')
+    return { ok: 'notificationSent' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function markNotificationReadAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const notificationId = formValue(formData, 'notificationId')
+    if (!notificationId) return { error: 'invalid' }
+
+    await markNotificationRead(ctx.userId, ctx.schoolId, notificationId)
+    revalidateSection(ctx, 'notifications')
+    return { ok: 'notificationRead' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function markAllNotificationsReadAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    await markAllNotificationsRead(ctx.userId, ctx.schoolId)
+    revalidateSection(ctx, 'notifications')
+    return { ok: 'allNotificationsRead' }
   } catch (error) {
     return errorState(error)
   }

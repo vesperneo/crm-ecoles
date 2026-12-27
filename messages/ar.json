@@ -93,7 +93,8 @@
       "payments": "المدفوعات",
       "import": "الاستيراد",
       "settings": "الإعدادات",
-      "staff": "الموظفون"
+      "staff": "الموظفون",
+      "notifications": "الإشعارات"
     },
     "select": "اختر…",
     "methods": {
@@ -127,6 +128,7 @@
       "assignment_not_found": "الإسناد غير موجود.",
       "member_not_found": "العضو غير موجود.",
       "last_direction": "لا يمكن عزل آخر حساب إدارة.",
+      "notification_not_found": "الإشعار غير موجود.",
       "invalid_headers": "عناوين CSV غير صالحة. الأعمدة المطلوبة: last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "الملف كبير جدًا: 200 سطر كحد أقصى و 1 ميغا بايت.",
       "empty_file": "الملف فارغ.",
@@ -159,6 +161,9 @@
       "teacherRemoved": "تمت إزالة الإسناد.",
       "memberInvited": "تم إرسال الدعوة.",
       "memberRemoved": "تم عزل العضو.",
+      "notificationSent": "تم إرسال الإعلان.",
+      "notificationRead": "تم تعليم الإشعار كمقروء.",
+      "allNotificationsRead": "تم تعليم جميع الإشعارات كمقروءة.",
       "levelsInitialized": "تمت تهيئة الكتالوج.",
       "levelAdded": "تمت إضافة المستوى.",
       "levelUpdated": "تم تحديث المستوى.",
@@ -589,6 +594,29 @@
         "role": "الدور",
         "submit": "دعوة",
         "pending": "جارٍ الدعوة…"
+      }
+    },
+    "notifications": {
+      "title": "الإشعارات",
+      "subtitle": "إعلاناتك وتنبيهاتك من المدرسة.",
+      "unread": "غير مقروء",
+      "unreadWord": "غير مقروءة",
+      "markRead": "تعليم كمقروء",
+      "markReadPending": "…",
+      "markAllRead": "تعليم الكل كمقروء",
+      "markAllReadPending": "…",
+      "inbox": {
+        "title": "صندوق الوارد",
+        "empty": "لا توجد إشعارات."
+      },
+      "broadcast": {
+        "title": "بث إعلان",
+        "subject": "العنوان",
+        "body": "الرسالة (اختياري)",
+        "target": "المستهدفون",
+        "targetAll": "جميع الموظفين",
+        "submit": "إرسال الإعلان",
+        "pending": "جارٍ الإرسال…"
       }
     },
     "levels": {
