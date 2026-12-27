@@ -1,5 +1,7 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { assertActiveSchoolStaff, getAdmin } from './admin'
 import { parseAmount } from './invoices'
+import { insertNotifications } from './notifications'
 
 export type PaymentMethod = 'cash' | 'check' | 'transfer'
 
@@ -144,5 +146,69 @@ export async function recordPayment(
     throw paymentError
   }
 
+  await notifyPaymentRecorded(admin, callerId, schoolId, {
+    paymentId: payment.id as string,
+    invoiceId,
+    amount,
+    method,
+    paidOn,
+    receiptNo: receiptData,
+  })
+
   return { paymentId: payment.id as string, receiptNo: receiptData }
+}
+
+/**
+ * Best-effort trigger (lot 13): notifies the school's direction + comptable
+ * (except the caller) that a payment was recorded. The payment is already
+ * committed — a notification failure must never fail it.
+ */
+async function notifyPaymentRecorded(
+  admin: SupabaseClient,
+  actorId: string,
+  schoolId: string,
+  input: {
+    paymentId: string
+    invoiceId: string
+    amount: string
+    method: PaymentMethod
+    paidOn: string
+    receiptNo: string
+  },
+): Promise<void> {
+  try {
+    const { data: members, error } = await admin
+      .from('memberships')
+      .select('user_id')
+      .eq('school_id', schoolId)
+      .in('role', ['direction', 'comptable'])
+      .neq('user_id', actorId)
+    if (error) throw error
+
+    const userIds = [
+      ...new Set((members ?? []).map((row) => row.user_id as string)),
+    ]
+    if (userIds.length === 0) return
+
+    await insertNotifications(
+      userIds.map((userId) => ({
+        schoolId,
+        userId,
+        type: 'payment_recorded' as const,
+        title: `Paiement enregistré — ${input.receiptNo}`,
+        body: `Montant : ${input.amount} MAD · Méthode : ${input.method}`,
+        payload: {
+          payment_id: input.paymentId,
+          invoice_id: input.invoiceId,
+          amount: input.amount,
+          method: input.method,
+          paid_on: input.paidOn,
+          receipt_no: input.receiptNo,
+        },
+        createdBy: actorId,
+      })),
+    )
+  } catch {
+    // Best-effort: the payment stays recorded, the notification is lost.
+  }
 }

@@ -1,11 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { beforeAll, expect, test } from 'vitest'
+import { generateBulletin, validateBulletin } from '../lib/server/bulletins'
+import { createInvoice } from '../lib/server/invoices'
 import {
   broadcastNotification,
   listMyNotifications,
   markAllNotificationsRead,
   markNotificationRead,
 } from '../lib/server/notifications'
+import { recordPayment } from '../lib/server/payments'
+import { addGuardian, createStudent } from '../lib/server/students'
 import { addMember, admin, createSchool, createUser } from './helpers'
 
 type TestUser = { id: string; email: string; client: SupabaseClient }
@@ -15,6 +19,11 @@ let dirA: TestUser
 let secA: TestUser
 let comptA: TestUser
 let ensA: TestUser
+let parentA: TestUser
+let studentTrigger: string
+let studentNoGuard: string
+let yearId: string
+let invoiceId: string
 
 beforeAll(async () => {
   A = await createSchool(`Ecole notif ${crypto.randomUUID()}`)
@@ -22,10 +31,54 @@ beforeAll(async () => {
   secA = await createUser(`sec-${crypto.randomUUID()}@test.ma`)
   comptA = await createUser(`compt-${crypto.randomUUID()}@test.ma`)
   ensA = await createUser(`ens-${crypto.randomUUID()}@test.ma`)
+  parentA = await createUser(`parent-${crypto.randomUUID()}@test.ma`)
   await addMember(A, dirA.id, 'direction')
   await addMember(A, secA.id, 'secretariat')
   await addMember(A, comptA.id, 'comptable')
   await addMember(A, ensA.id, 'enseignant')
+
+  // Lot 13 : scénario déclencheurs (bulletin + paiement).
+  studentTrigger = (
+    await createStudent(dirA.id, A, {
+      firstName: 'Adam',
+      lastName: 'Trigger',
+      cycle: 'primaire',
+      level: 'CM1',
+    })
+  ).studentId
+  studentNoGuard = (
+    await createStudent(dirA.id, A, {
+      firstName: 'Nour',
+      lastName: 'SansTuteur',
+      cycle: 'primaire',
+      level: 'CM1',
+    })
+  ).studentId
+  await addGuardian(dirA.id, A, studentTrigger, {
+    firstName: 'Sara',
+    lastName: 'Trigger',
+    email: parentA.email,
+    relationship: 'mother',
+  })
+
+  const { data: year } = await admin
+    .from('academic_years')
+    .insert({
+      school_id: A,
+      label: `2026-${crypto.randomUUID()}`,
+      is_current: true,
+    })
+    .select('id')
+    .single()
+  yearId = year?.id as string
+
+  invoiceId = (
+    await createInvoice(comptA.id, A, {
+      studentId: studentTrigger,
+      label: 'Frais test',
+      amount: '500.00',
+    })
+  ).invoiceId
 })
 
 test('la direction diffuse une annonce à tout le personnel', async () => {
@@ -182,4 +235,80 @@ test('marquer tout lu', async () => {
     .eq('user_id', ensA.id)
   expect(data?.length).toBeGreaterThan(0)
   expect(data?.every((row) => row.read_at !== null)).toBe(true)
+})
+
+// --- Lot 13 : déclencheurs automatiques ---
+
+test('validation de bulletin : notification aux responsables', async () => {
+  const { bulletinId } = await generateBulletin(dirA.id, A, {
+    studentId: studentTrigger,
+    academicYearId: yearId,
+    term: 1,
+  })
+  await validateBulletin(dirA.id, A, bulletinId)
+
+  const rows = await listMyNotifications(parentA.id, A)
+  const notification = rows.find((row) => row.type === 'bulletin_validated')
+  expect(notification).toBeDefined()
+  expect(notification?.title).toBe('Bulletin validé — Trigger Adam')
+  expect(notification?.payload).toMatchObject({
+    bulletin_id: bulletinId,
+    student_id: studentTrigger,
+    academic_year_id: yearId,
+    term: 1,
+  })
+
+  // Visible au parent via son propre client (RLS select own).
+  const { data, error } = await parentA.client
+    .from('notifications')
+    .select('type')
+    .eq('school_id', A)
+  expect(error).toBeNull()
+  expect(data?.some((row) => row.type === 'bulletin_validated')).toBe(true)
+
+  // Revalider (idempotent) ne duplique pas la notification.
+  await validateBulletin(dirA.id, A, bulletinId)
+  const after = await listMyNotifications(parentA.id, A)
+  expect(
+    after.filter((row) => row.type === 'bulletin_validated').length,
+  ).toBe(1)
+})
+
+test('élève sans responsable : validation sans erreur ni notification', async () => {
+  const { bulletinId } = await generateBulletin(dirA.id, A, {
+    studentId: studentNoGuard,
+    academicYearId: yearId,
+    term: 1,
+  })
+  await expect(
+    validateBulletin(dirA.id, A, bulletinId),
+  ).resolves.not.toThrow()
+
+  const { count, error } = await admin
+    .from('notifications')
+    .select('id', { count: 'exact', head: true })
+    .eq('school_id', A)
+    .filter('payload->>student_id', 'eq', studentNoGuard)
+  expect(error).toBeNull()
+  expect(count).toBe(0)
+})
+
+test('paiement enregistré : notification direction, encaisseur exclu', async () => {
+  await recordPayment(comptA.id, A, {
+    invoiceId,
+    amount: '500.00',
+    method: 'cash',
+    paidOn: '2026-10-01',
+  })
+
+  const dirRows = await listMyNotifications(dirA.id, A)
+  const payment = dirRows.find((row) => row.type === 'payment_recorded')
+  expect(payment).toBeDefined()
+  expect(payment?.body).toContain('500.00')
+
+  // Le secrétariat et l'enseignant ne sont pas des destinataires.
+  const secRows = await listMyNotifications(secA.id, A)
+  expect(secRows.some((row) => row.type === 'payment_recorded')).toBe(false)
+  const ensRows = await listMyNotifications(ensA.id, A)
+  expect(ensRows.some((row) => row.type === 'payment_recorded')).toBe(false)
 })

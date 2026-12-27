@@ -1,8 +1,15 @@
 import type { Role } from '../roles'
 import { assertActiveSchoolStaff, getAdmin } from './admin'
 
-/** Notification kinds (lot 12: announcements; more types later). */
-export const NOTIFICATION_TYPES = ['announcement'] as const
+/**
+ * Notification kinds. Lot 12: manual staff announcements; lot 13 adds the
+ * automatic triggers (bulletin validated, payment recorded).
+ */
+export const NOTIFICATION_TYPES = [
+  'announcement',
+  'bulletin_validated',
+  'payment_recorded',
+] as const
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
 
@@ -192,4 +199,44 @@ export async function markAllNotificationsRead(
     .eq('user_id', callerId)
     .is('read_at', null)
   if (error) throw error
+}
+
+export type NotificationInsert = {
+  schoolId: string
+  userId: string
+  type: NotificationType
+  title: string
+  body?: string | null
+  payload?: Record<string, unknown>
+  createdBy?: string | null
+}
+
+/**
+ * Server-side notification creation (lot 13 automatic triggers).
+ *
+ * `authenticated` has no INSERT access on `notifications` (lot 12 RLS), so
+ * triggers must go through the service role. Callers treat failures as
+ * best-effort: a notification must never roll back the business action that
+ * triggered it (bulletin validation, payment recording).
+ */
+export async function insertNotifications(
+  rows: NotificationInsert[],
+): Promise<number> {
+  if (rows.length === 0) return 0
+
+  const admin = getAdmin()
+  const { error } = await admin.from('notifications').insert(
+    rows.map((row) => ({
+      school_id: row.schoolId,
+      user_id: row.userId,
+      type: row.type,
+      title: row.title,
+      body: row.body ?? null,
+      payload: row.payload ?? {},
+      created_by: row.createdBy ?? null,
+    })),
+  )
+  if (error) throw error
+
+  return rows.length
 }

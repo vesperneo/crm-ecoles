@@ -1,9 +1,11 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AcquisitionLevel } from '../maternelle'
 import {
   assertActiveSchoolStaff,
   assertStudentInSchool,
   getAdmin,
 } from './admin'
+import { insertNotifications } from './notifications'
 
 export type GenerateBulletinInput = {
   studentId: string
@@ -170,7 +172,7 @@ export async function validateBulletin(
   const admin = getAdmin()
   const { data: bulletin, error: selectError } = await admin
     .from('bulletins')
-    .select('id, status')
+    .select('id, status, student_id, academic_year_id, term')
     .eq('id', id)
     .eq('school_id', schoolId)
     .maybeSingle()
@@ -188,6 +190,88 @@ export async function validateBulletin(
     .eq('id', id)
     .eq('school_id', schoolId)
   if (error) throw error
+
+  await notifyBulletinValidated(admin, callerId, schoolId, {
+    bulletinId: id,
+    studentId: bulletin.student_id as string,
+    academicYearId: bulletin.academic_year_id as string,
+    term: bulletin.term as number,
+  })
+}
+
+type GuardianLinkRow = {
+  guardians: { user_id: string | null } | { user_id: string | null }[] | null
+}
+
+/**
+ * Best-effort trigger (lot 13): notifies account-linked guardians
+ * (`guardians.user_id`) that a bulletin was validated. The validation is
+ * already committed — a notification failure must never fail it, so errors
+ * are swallowed here.
+ */
+async function notifyBulletinValidated(
+  admin: SupabaseClient,
+  actorId: string,
+  schoolId: string,
+  input: {
+    bulletinId: string
+    studentId: string
+    academicYearId: string
+    term: number
+  },
+): Promise<void> {
+  try {
+    const { data: studentData, error: studentError } = await admin
+      .from('students')
+      .select('first_name, last_name')
+      .eq('id', input.studentId)
+      .eq('school_id', schoolId)
+      .maybeSingle()
+    if (studentError) throw studentError
+
+    const { data: links, error: linksError } = await admin
+      .from('student_guardians')
+      .select('guardians(user_id)')
+      .eq('school_id', schoolId)
+      .eq('student_id', input.studentId)
+    if (linksError) throw linksError
+
+    const userIds = new Set<string>()
+    for (const link of (links ?? []) as GuardianLinkRow[]) {
+      const guardian = Array.isArray(link.guardians)
+        ? link.guardians[0]
+        : link.guardians
+      const userId = guardian?.user_id
+      if (userId) userIds.add(userId)
+    }
+    if (userIds.size === 0) return
+
+    const student = studentData as {
+      first_name: string
+      last_name: string
+    } | null
+    const studentName = student
+      ? `${student.last_name} ${student.first_name}`
+      : input.studentId
+
+    await insertNotifications(
+      [...userIds].map((userId) => ({
+        schoolId,
+        userId,
+        type: 'bulletin_validated' as const,
+        title: `Bulletin validé — ${studentName}`,
+        payload: {
+          bulletin_id: input.bulletinId,
+          student_id: input.studentId,
+          academic_year_id: input.academicYearId,
+          term: input.term,
+        },
+        createdBy: actorId,
+      })),
+    )
+  } catch {
+    // Best-effort: the bulletin stays validated, the notification is lost.
+  }
 }
 
 export async function getBulletinSummary(
