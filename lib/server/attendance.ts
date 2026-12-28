@@ -1,4 +1,6 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { assertActiveSchoolStaff, getAdmin } from './admin'
+import { insertNotifications, type NotificationInsert } from './notifications'
 
 export type AttendanceStatus = 'absent' | 'justified'
 
@@ -81,6 +83,34 @@ export async function recordAttendance(
 
   const admin = getAdmin()
 
+  // Lot 19 — capture prior statuses BEFORE the upsert so we only notify
+  // students newly marked absent (no duplicate notifications when the day is
+  // re-recorded).
+  const absentStudentIds = [
+    ...new Set(
+      rows.filter((row) => row.status === 'absent').map((row) => row.student_id),
+    ),
+  ]
+  const previouslyAbsent = new Set<string>()
+  if (absentStudentIds.length > 0) {
+    const { data: prev, error: prevError } = await admin
+      .from('attendance')
+      .select('student_id, status')
+      .eq('school_id', schoolId)
+      .eq('academic_date', date)
+      .in('student_id', absentStudentIds)
+    if (prevError) throw prevError
+    for (const row of (prev ?? []) as {
+      student_id: string
+      status: string
+    }[]) {
+      if (row.status === 'absent') previouslyAbsent.add(row.student_id)
+    }
+  }
+  const newAbsentIds = absentStudentIds.filter(
+    (id) => !previouslyAbsent.has(id),
+  )
+
   const { error: upsertError } = await admin
     .from('attendance')
     .upsert(rows, { onConflict: 'student_id,academic_date' })
@@ -103,5 +133,98 @@ export async function recordAttendance(
     throw mapped ?? deleteError
   }
 
+  // Lot 19 — notify guardians of newly-absent students (best-effort).
+  if (newAbsentIds.length > 0) {
+    await notifyAbsences(
+      admin,
+      callerId,
+      schoolId,
+      { classId, date },
+      newAbsentIds,
+    )
+  }
+
   return { recorded: rows.length }
+}
+
+type GuardianLinkRow = {
+  student_id: string
+  guardians: { user_id: string | null } | { user_id: string | null }[] | null
+}
+
+/**
+ * Best-effort trigger (lot 19): notifies the guardians (account-linked,
+ * `guardians.user_id`) of students newly marked absent. The attendance record
+ * is already committed — a notification failure must never fail it. Push
+ * (lot 18) rides along inside `insertNotifications` and is inert in dev.
+ */
+async function notifyAbsences(
+  admin: SupabaseClient,
+  callerId: string,
+  schoolId: string,
+  ctx: { classId: string; date: string },
+  studentIds: string[],
+): Promise<void> {
+  try {
+    const { data: studentsData, error: studentsError } = await admin
+      .from('students')
+      .select('id, first_name, last_name')
+      .eq('school_id', schoolId)
+      .in('id', studentIds)
+    if (studentsError) throw studentsError
+
+    const nameById = new Map<string, string>()
+    for (const student of (studentsData ?? []) as {
+      id: string
+      first_name: string
+      last_name: string
+    }[]) {
+      nameById.set(student.id, `${student.last_name} ${student.first_name}`)
+    }
+
+    const { data: links, error: linksError } = await admin
+      .from('student_guardians')
+      .select('student_id, guardians(user_id)')
+      .eq('school_id', schoolId)
+      .in('student_id', studentIds)
+    if (linksError) throw linksError
+
+    const guardianIdsByStudent = new Map<string, Set<string>>()
+    for (const link of (links ?? []) as GuardianLinkRow[]) {
+      const guardian = Array.isArray(link.guardians)
+        ? link.guardians[0]
+        : link.guardians
+      const userId = guardian?.user_id
+      if (!userId) continue
+      const set = guardianIdsByStudent.get(link.student_id) ?? new Set<string>()
+      set.add(userId)
+      guardianIdsByStudent.set(link.student_id, set)
+    }
+
+    const notifications: NotificationInsert[] = []
+    for (const studentId of studentIds) {
+      const guardians = guardianIdsByStudent.get(studentId)
+      if (!guardians || guardians.size === 0) continue
+      const name = nameById.get(studentId) ?? studentId
+      for (const userId of guardians) {
+        notifications.push({
+          schoolId,
+          userId,
+          type: 'absence_recorded',
+          title: `Absence enregistrée — ${name}`,
+          body: `Absence du ${ctx.date}.`,
+          payload: {
+            student_id: studentId,
+            academic_date: ctx.date,
+            class_id: ctx.classId,
+          },
+          createdBy: callerId,
+        })
+      }
+    }
+
+    await insertNotifications(notifications)
+  } catch {
+    // Best-effort: the absence stays recorded, the notification is lost.
+  }
 }

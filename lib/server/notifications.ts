@@ -10,6 +10,7 @@ export const NOTIFICATION_TYPES = [
   'announcement',
   'bulletin_validated',
   'payment_recorded',
+  'absence_recorded',
 ] as const
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]

@@ -337,3 +337,81 @@ test('une école ne voit pas les absences d’une autre', async () => {
   expect(error).toBeNull()
   expect(data ?? []).toEqual([])
 })
+
+// --- Lot 19 : absences → notifications aux responsables ---
+
+type NotifRow = {
+  title: string
+  body: string | null
+  payload: { academic_date?: string }
+}
+
+test('absence enregistrée → notification au responsable', async () => {
+  const date = '2026-10-20'
+  await recordAttendance(teacherA.id, A, {
+    classId: classA,
+    academicYearId: yearA,
+    date,
+    entries: [{ studentId: studentA1, status: 'absent' }],
+  })
+
+  const { data, error } = await admin
+    .from('notifications')
+    .select('title, body, payload')
+    .eq('school_id', A)
+    .eq('user_id', parentA.id)
+    .eq('type', 'absence_recorded')
+  expect(error).toBeNull()
+  const rows = (data ?? []) as unknown as NotifRow[]
+  const forDate = rows.find((n) => n.payload.academic_date === date)
+  expect(forDate).toBeDefined()
+  expect(forDate?.title).toContain('A1') // studentA1 : lastName « A1 »
+  expect(forDate?.body).toContain(date)
+})
+
+test('ré-enregistrer la même absence ne notifie pas deux fois', async () => {
+  const date = '2026-10-21'
+  const entries = [{ studentId: studentA1, status: 'absent' as const }]
+  await recordAttendance(teacherA.id, A, {
+    classId: classA,
+    academicYearId: yearA,
+    date,
+    entries,
+  })
+  await recordAttendance(teacherA.id, A, {
+    classId: classA,
+    academicYearId: yearA,
+    date,
+    entries,
+  })
+
+  const { data } = await admin
+    .from('notifications')
+    .select('payload')
+    .eq('school_id', A)
+    .eq('user_id', parentA.id)
+    .eq('type', 'absence_recorded')
+  const rows = (data ?? []) as unknown as NotifRow[]
+  const forDate = rows.filter((n) => n.payload.academic_date === date)
+  expect(forDate.length).toBe(1)
+})
+
+test('absence justifiée → pas de notification', async () => {
+  const date = '2026-10-22'
+  await recordAttendance(teacherA.id, A, {
+    classId: classA,
+    academicYearId: yearA,
+    date,
+    entries: [{ studentId: studentA2, status: 'justified', notes: 'rdv' }],
+  })
+
+  const { data } = await admin
+    .from('notifications')
+    .select('payload')
+    .eq('school_id', A)
+    .eq('user_id', parentOther.id)
+    .eq('type', 'absence_recorded')
+  const rows = (data ?? []) as unknown as NotifRow[]
+  const forDate = rows.filter((n) => n.payload.academic_date === date)
+  expect(forDate.length).toBe(0)
+})
