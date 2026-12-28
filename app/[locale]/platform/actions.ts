@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import type { ActionState } from '@/lib/forms'
 import { parseAmount } from '@/lib/server/invoices'
-import { assignSchoolRole } from '@/lib/server/platform'
+import { assignSchoolRole, revokeSchoolRole } from '@/lib/server/platform'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 
 const KNOWN_ERRORS = new Set([
@@ -14,6 +14,8 @@ const KNOWN_ERRORS = new Set([
   'invalid_status',
   'invalid_subscription',
   'school_not_found',
+  'member_not_found',
+  'last_direction',
 ])
 
 type PlatformContext = {
@@ -153,6 +155,25 @@ export async function assignSchoolRoleAction(
     await assignSchoolRole(supabase, schoolId, email, role)
     revalidatePath(`/${locale}/platform`)
     return { ok: 'adminAssigned' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function revokeSchoolRoleAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const { locale, supabase } = await getContext(formData)
+
+  const schoolId = formValue(formData, 'schoolId')
+  const membershipId = formValue(formData, 'membershipId')
+  if (!schoolId || !membershipId) return { error: 'invalid' }
+
+  try {
+    await revokeSchoolRole(supabase, schoolId, membershipId)
+    revalidatePath(`/${locale}/platform`)
+    return { ok: 'memberRemoved' }
   } catch (error) {
     return errorState(error)
   }

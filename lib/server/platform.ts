@@ -69,3 +69,40 @@ export async function assignSchoolRole(
 
   return { userId }
 }
+
+/**
+ * Revokes a staff membership (lot 16) — complements `assignSchoolRole`.
+ *
+ * Runs on the caller's session client so the RLS policy
+ * `memberships_delete_platform_admin` enforces the right at the database level
+ * and the `memberships_audit` trigger attributes the actor. Restricted to staff
+ * roles by the policy. The `protect_last_direction` trigger still guards the
+ * last direction (error `last_direction`): an editor can never leave a school
+ * without an admin. Changing a role = revoke + re-assign.
+ */
+export async function revokeSchoolRole(
+  supabase: SupabaseClient,
+  schoolId: string,
+  membershipId: string,
+): Promise<void> {
+  const { data: isAdmin, error: adminError } = await supabase.rpc(
+    'is_platform_admin',
+  )
+  if (adminError) throw adminError
+  if (!isAdmin) throw new Error('forbidden')
+
+  const cleanSchoolId = clean(schoolId)
+  const cleanMembershipId = clean(membershipId)
+  if (!cleanSchoolId || !cleanMembershipId) throw new Error('invalid')
+
+  const { error } = await supabase
+    .from('memberships')
+    .delete()
+    .eq('id', cleanMembershipId)
+    .eq('school_id', cleanSchoolId)
+  if (error) {
+    const message = error.message ?? ''
+    if (message.includes('last_direction')) throw new Error('last_direction')
+    throw error
+  }
+}

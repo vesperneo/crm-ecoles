@@ -31,12 +31,19 @@ export type PlatformSubscription = {
   notes: string | null
 }
 
+export type PlatformStaff = {
+  membershipId: string
+  email: string
+  role: string
+}
+
 export type PlatformSchool = {
   id: string
   name: string
   status: string
   createdAt: string
   subscription: PlatformSubscription | null
+  staff: PlatformStaff[]
 }
 
 type StatusFilter = 'all' | 'active' | 'suspended'

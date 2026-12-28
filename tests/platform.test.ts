@@ -1,6 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { beforeAll, expect, test } from 'vitest'
-import { assignSchoolRole } from '../lib/server/platform'
+import {
+  assignSchoolRole,
+  revokeSchoolRole,
+} from '../lib/server/platform'
 import { addMember, admin, createSchool, createUser } from './helpers'
 
 let root: { id: string; client: SupabaseClient }
@@ -143,4 +146,67 @@ test('ré-affecter un rôle existant est un no-op', async () => {
     .eq('user_id', target.id)
     .eq('role', 'direction')
   expect(data?.length).toBe(1)
+})
+
+// --- Lot 16 : l'éditeur révoque le personnel d'une école ---
+
+test("l'admin plateforme révoque un membre du personnel", async () => {
+  const B = await createSchool(`Ecole B ${crypto.randomUUID()}`)
+  const target = await createUser(`target-${crypto.randomUUID()}@test.ma`)
+  await assignSchoolRole(root.client, B, target.email, 'secretariat')
+
+  const { data: mem } = await admin
+    .from('memberships')
+    .select('id')
+    .eq('school_id', B)
+    .eq('user_id', target.id)
+    .eq('role', 'secretariat')
+    .maybeSingle()
+  expect(mem).not.toBeNull()
+
+  await revokeSchoolRole(root.client, B, mem!.id as string)
+
+  const { data: after } = await admin
+    .from('memberships')
+    .select('id')
+    .eq('school_id', B)
+    .eq('user_id', target.id)
+  expect(after?.length ?? 0).toBe(0)
+})
+
+test('le dernier direction ne peut pas être révoqué', async () => {
+  const B = await createSchool(`Ecole B ${crypto.randomUUID()}`)
+  const dir = await createUser(`dir-${crypto.randomUUID()}@test.ma`)
+  await assignSchoolRole(root.client, B, dir.email, 'direction')
+
+  const { data: mem } = await admin
+    .from('memberships')
+    .select('id')
+    .eq('school_id', B)
+    .eq('role', 'direction')
+    .maybeSingle()
+  expect(mem).not.toBeNull()
+
+  await expect(
+    revokeSchoolRole(root.client, B, mem!.id as string),
+  ).rejects.toThrow('last_direction')
+})
+
+test('un non admin plateforme ne peut pas révoquer', async () => {
+  const B = await createSchool(`Ecole B ${crypto.randomUUID()}`)
+  const target = await createUser(`target-${crypto.randomUUID()}@test.ma`)
+  await assignSchoolRole(root.client, B, target.email, 'secretariat')
+
+  const { data: mem } = await admin
+    .from('memberships')
+    .select('id')
+    .eq('school_id', B)
+    .eq('user_id', target.id)
+    .maybeSingle()
+  expect(mem).not.toBeNull()
+
+  // dirA est direction de l'école A, pas admin plateforme.
+  await expect(
+    revokeSchoolRole(dirA.client, B, mem!.id as string),
+  ).rejects.toThrow('forbidden')
 })

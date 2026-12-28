@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useActionState, type ReactNode } from 'react'
 import { SchoolIcon, XIcon } from '@/components/icons'
 import { formatMAD } from '@/lib/format'
 import { inputClass, labelClass } from '@/lib/ui'
@@ -11,6 +11,7 @@ import type { PlatformSchool } from './platform-console'
 import {
   assignSchoolRoleAction,
   createSchoolAction,
+  revokeSchoolRoleAction,
   setSubscriptionAction,
 } from './actions'
 
@@ -188,6 +189,60 @@ function SubscriptionSummary({
         </dd>
       </div>
     </dl>
+  )
+}
+
+/** Compact revoke action for a staff row (lot 16). */
+function RevokeButton({
+  locale,
+  schoolId,
+  membershipId,
+  label,
+  pendingLabel,
+  errorMessages,
+}: {
+  locale: Locale
+  schoolId: string
+  membershipId: string
+  label: string
+  pendingLabel: string
+  errorMessages: Record<string, string>
+}) {
+  const [state, formAction, pending] = useActionState(
+    revokeSchoolRoleAction,
+    null,
+  )
+  const errorCode = state && 'error' in state ? state.error : null
+
+  return (
+    <div className="flex shrink-0 flex-col items-end gap-1">
+      <form action={formAction} aria-busy={pending} className="inline-flex">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="schoolId" value={schoolId} />
+        <input type="hidden" name="membershipId" value={membershipId} />
+        <button
+          type="submit"
+          disabled={pending}
+          className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-control px-3 py-1.5 text-xs font-semibold text-foreground transition-colors duration-200 hover:bg-danger-soft hover:text-danger-soft-foreground ${focusRing} disabled:cursor-not-allowed disabled:opacity-60`}
+        >
+          {pending ? (
+            <span
+              aria-hidden="true"
+              className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
+            />
+          ) : null}
+          {pending ? pendingLabel : label}
+        </button>
+      </form>
+      {errorCode ? (
+        <p
+          role="alert"
+          className="text-xs font-medium text-danger-soft-foreground"
+        >
+          {errorMessages[errorCode] ?? errorMessages.error}
+        </p>
+      ) : null}
+    </div>
   )
 }
 
@@ -372,6 +427,38 @@ export function SchoolDetailPanel({
               {t.platform.staff.hint}
             </p>
           </div>
+
+          {school.staff.length > 0 ? (
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
+              {school.staff.map((member) => (
+                <li
+                  key={member.membershipId}
+                  className="flex items-center justify-between gap-2 px-4 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {member.email}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {roleLabels[member.role] ?? member.role}
+                    </p>
+                  </div>
+                  <RevokeButton
+                    locale={locale}
+                    schoolId={school.id}
+                    membershipId={member.membershipId}
+                    label={t.platform.staff.revoke}
+                    pendingLabel={t.platform.staff.revokePending}
+                    errorMessages={errorMessages}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-xl border border-dashed border-control bg-background px-4 py-3 text-sm text-muted-foreground">
+              {t.platform.staff.listEmpty}
+            </p>
+          )}
 
           <ActionForm
             key={`staff-${school.id}`}

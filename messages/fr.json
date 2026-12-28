@@ -68,10 +68,13 @@
     "staff": {
       "title": "Personnel",
       "hint": "Invitez le premier administrateur (direction), puis le reste de l’équipe.",
+      "listEmpty": "Aucun membre pour le moment.",
       "email": "Adresse e-mail",
       "role": "Rôle",
       "submit": "Ajouter le membre",
-      "pending": "Ajout…"
+      "pending": "Ajout…",
+      "revoke": "Révoquer",
+      "revokePending": "Révocation…"
     },
     "empty": {
       "noSchoolsTitle": "Aucune école",
