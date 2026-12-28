@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import { formatMAD } from '@/lib/format'
 import { listMySchools, type Locale } from '@/lib/schools'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { cardClass, inputClass, labelClass } from '@/lib/ui'
@@ -126,7 +127,7 @@ export default async function PaymentsPage({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="font-medium text-foreground">
-                          {payment.receipt_no} — {payment.amount}
+                          {payment.receipt_no} — {formatMAD(payment.amount)}
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {studentName(
@@ -272,7 +273,7 @@ export default async function PaymentsPage({
                       {unsettledInvoices.map((invoice) => (
                         <option key={invoice.id} value={invoice.id}>
                           {studentName(invoice.student_id)} — {invoice.label} (
-                          {invoice.amount})
+                          {formatMAD(invoice.amount)})
                         </option>
                       ))}
                     </select>

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import { formatMAD } from '@/lib/format'
 import { listMySchools, type Locale } from '@/lib/schools'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { cardClass, inputClass, labelClass } from '@/lib/ui'
@@ -177,7 +178,7 @@ export default async function InvoicesPage({
                   {t.invoices.detail.amount}
                 </dt>
                 <dd className="font-semibold text-foreground">
-                  {detail.invoice.amount}
+                  {formatMAD(detail.invoice.amount)}
                 </dd>
               </div>
               <div>
@@ -185,7 +186,7 @@ export default async function InvoicesPage({
                   {t.invoices.detail.paid}
                 </dt>
                 <dd className="font-semibold text-foreground">
-                  {detail.paid}
+                  {formatMAD(detail.paid)}
                 </dd>
               </div>
               <div>
@@ -193,7 +194,7 @@ export default async function InvoicesPage({
                   {t.invoices.detail.remaining}
                 </dt>
                 <dd className="font-semibold text-foreground">
-                  {detail.invoice.amount - detail.paid}
+                  {formatMAD(detail.invoice.amount - detail.paid)}
                 </dd>
               </div>
             </dl>
@@ -246,7 +247,7 @@ export default async function InvoicesPage({
                         {methodLabels[payment.method] ?? payment.method}
                       </td>
                       <td className="py-2 text-foreground">
-                        {payment.amount}
+                        {formatMAD(payment.amount)}
                       </td>
                     </tr>
                   ))}
@@ -433,7 +434,7 @@ export default async function InvoicesPage({
                   >
                     <div>
                       <p className="font-medium text-foreground">
-                        {invoice.label} — {invoice.amount}
+                        {invoice.label} — {formatMAD(invoice.amount)}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {studentName(invoice.student_id)}

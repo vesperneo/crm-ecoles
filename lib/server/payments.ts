@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { formatMAD } from '../format'
 import { assertActiveSchoolStaff, getAdmin } from './admin'
 import { parseAmount } from './invoices'
 import { insertNotifications } from './notifications'
@@ -196,7 +197,7 @@ async function notifyPaymentRecorded(
         userId,
         type: 'payment_recorded' as const,
         title: `Paiement enregistré — ${input.receiptNo}`,
-        body: `Montant : ${input.amount} MAD · Méthode : ${input.method}`,
+        body: `Montant : ${formatMAD(input.amount)} · Méthode : ${input.method}`,
         payload: {
           payment_id: input.paymentId,
           invoice_id: input.invoiceId,

@@ -304,7 +304,7 @@ test('paiement enregistré : notification direction, encaisseur exclu', async ()
   const dirRows = await listMyNotifications(dirA.id, A)
   const payment = dirRows.find((row) => row.type === 'payment_recorded')
   expect(payment).toBeDefined()
-  expect(payment?.body).toContain('500.00')
+  expect(payment?.body).toContain('500,00 MAD')
 
   // Le secrétariat et l'enseignant ne sont pas des destinataires.
   const secRows = await listMyNotifications(secA.id, A)

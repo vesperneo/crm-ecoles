@@ -12,6 +12,7 @@ import {
   SearchIcon,
   XIcon,
 } from '@/components/icons'
+import { formatMAD } from '@/lib/format'
 import { inputClass } from '@/lib/ui'
 import ar from '@/messages/ar.json'
 import fr from '@/messages/fr.json'
@@ -96,7 +97,7 @@ function SubscriptionCell({
       <p className="font-medium text-foreground">{subscription.plan}</p>
       <p className="text-xs text-muted-foreground">
         {period || periodLabel}
-        {subscription.amount != null ? ` · ${subscription.amount}` : ''}
+        {subscription.amount != null ? ` · ${formatMAD(subscription.amount)}` : ''}
       </p>
     </div>
   )

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import { SchoolIcon, XIcon } from '@/components/icons'
+import { formatMAD } from '@/lib/format'
 import { inputClass, labelClass } from '@/lib/ui'
 import ar from '@/messages/ar.json'
 import fr from '@/messages/fr.json'
@@ -171,7 +172,7 @@ function SubscriptionSummary({
       <div>
         <dt className="text-muted-foreground">{labels.amount}</dt>
         <dd className="font-medium text-foreground">
-          {subscription.amount != null ? subscription.amount : '—'}
+          {formatMAD(subscription.amount)}
         </dd>
       </div>
       <div>

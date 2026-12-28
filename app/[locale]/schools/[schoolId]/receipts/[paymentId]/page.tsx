@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import { formatMAD } from '@/lib/format'
 import type { Locale } from '@/lib/schools'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import ar from '@/messages/ar.json'
@@ -163,7 +164,9 @@ export default async function ReceiptPage({
             </div>
             <div>
               <dt className="text-sm text-zinc-500">{t.receipt.amount}</dt>
-              <dd className="text-2xl font-semibold">{payment.amount}</dd>
+              <dd className="text-2xl font-semibold">
+                {formatMAD(payment.amount)}
+              </dd>
             </div>
             <div>
               <dt className="text-sm text-zinc-500">{t.receipt.method}</dt>
