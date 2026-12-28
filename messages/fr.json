@@ -227,6 +227,7 @@
       "title": "Élèves",
       "subtitle": "Liste des élèves de l'école et comptes élèves (collège uniquement).",
       "empty": "Aucun élève pour le moment.",
+      "export": "Exporter CSV",
       "list": {
         "birthDate": "Naissance",
         "accountYes": "Compte actif",

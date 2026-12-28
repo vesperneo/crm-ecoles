@@ -3,7 +3,7 @@ import { CYCLES, type EducationCycle } from '@/lib/levels'
 import { pickEmbedded, type Locale } from '@/lib/schools'
 import { listSchoolLevels } from '@/lib/server/school-levels'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
-import { cardClass, inputClass, labelClass } from '@/lib/ui'
+import { cardClass, inputClass, labelClass, secondaryButtonClass } from '@/lib/ui'
 import ar from '@/messages/ar.json'
 import fr from '@/messages/fr.json'
 import { ActionForm } from '../action-form'
@@ -88,13 +88,21 @@ export default async function StudentsPage({
   return (
     <SchoolShell locale={locale} schoolId={schoolId} active="students">
       <div className="space-y-6">
-        <header>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">
-            {t.students.title}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t.students.subtitle}
-          </p>
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+              {t.students.title}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t.students.subtitle}
+            </p>
+          </div>
+          <a
+            href={`/api/schools/${schoolId}/students/export`}
+            className={secondaryButtonClass}
+          >
+            {t.students.export}
+          </a>
         </header>
 
         <section className={cardClass}>
