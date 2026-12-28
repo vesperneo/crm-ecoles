@@ -1,5 +1,6 @@
 import type { Role } from '../roles'
 import { assertActiveSchoolStaff, getAdmin } from './admin'
+import { pushToUsers } from './push'
 
 /**
  * Notification kinds. Lot 12: manual staff announcements; lot 13 adds the
@@ -237,6 +238,16 @@ export async function insertNotifications(
     })),
   )
   if (error) throw error
+
+  // Best-effort push (lot 18): inert in dev (mock sender, no tokens yet).
+  // A push failure never breaks notification creation.
+  await pushToUsers(
+    rows.map((row) => ({
+      userId: row.userId,
+      title: row.title,
+      body: row.body ?? null,
+    })),
+  )
 
   return rows.length
 }
