@@ -73,6 +73,27 @@ void main() {
     expect(find.text('Tout marquer lu'), findsOneWidget);
   });
 
+  testWidgets('shows a type label for new message notifications', (
+    tester,
+  ) async {
+    final repository = FakeNotificationRepository()
+      ..items = [
+        buildNotification(
+          id: 'n1',
+          type: 'message_received',
+          title: 'Nouveau message — A1 Lina',
+          body: 'Devoir de lecture : Bonjour',
+          createdAt: '2026-12-27T09:00:00Z',
+        ),
+      ];
+
+    await pumpNotifications(tester, repository);
+
+    expect(find.text('Nouveau message — A1 Lina'), findsOneWidget);
+    expect(find.text('Devoir de lecture : Bonjour'), findsOneWidget);
+    expect(find.textContaining('Nouveau message ·'), findsOneWidget);
+  });
+
   testWidgets('tapping an unread notification marks it as read', (
     tester,
   ) async {

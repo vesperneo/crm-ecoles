@@ -106,6 +106,7 @@ enum Str {
   typeAnnouncement,
   typeBulletinValidated,
   typePaymentRecorded,
+  typeMessageReceived,
   // Teacher workspace
   teacherClassesTitle,
   noClasses,
@@ -248,6 +249,7 @@ const Map<Str, String> frStrings = {
   Str.typeAnnouncement: 'Annonce',
   Str.typeBulletinValidated: 'Bulletin validé',
   Str.typePaymentRecorded: 'Paiement',
+  Str.typeMessageReceived: 'Nouveau message',
   Str.teacherClassesTitle: 'Classes',
   Str.noClasses: 'Aucune classe.',
   Str.classField: 'Classe',
@@ -388,6 +390,7 @@ const Map<Str, String> arStrings = {
   Str.typeAnnouncement: 'إعلان',
   Str.typeBulletinValidated: 'كشف نقط مصادَق عليه',
   Str.typePaymentRecorded: 'مدفوع',
+  Str.typeMessageReceived: 'رسالة جديدة',
   Str.teacherClassesTitle: 'الأقسام',
   Str.noClasses: 'لا توجد أقسام.',
   Str.classField: 'القسم',

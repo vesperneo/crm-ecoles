@@ -74,6 +74,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return strings.t(Str.typeBulletinValidated);
       case 'payment_recorded':
         return strings.t(Str.typePaymentRecorded);
+      case 'message_received':
+        return strings.t(Str.typeMessageReceived);
       default:
         return type;
     }
