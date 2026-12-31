@@ -145,7 +145,8 @@
       "import": "Import",
       "settings": "Réglages",
       "staff": "Personnel",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "messages": "Messagerie"
     },
     "select": "Sélectionner…",
     "methods": {
@@ -181,6 +182,7 @@
       "last_direction": "Le dernier compte direction ne peut pas être révoqué.",
       "notification_not_found": "Notification introuvable.",
       "incident_not_found": "Incident introuvable pour cet élève.",
+      "thread_not_found": "Conversation introuvable.",
       "invalid_headers": "En-têtes CSV invalides. Colonnes attendues : last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "Fichier trop volumineux : 200 lignes et 1 Mo maximum.",
       "empty_file": "Fichier vide.",
@@ -200,6 +202,8 @@
       "incidentRecorded": "Incident enregistré.",
       "sanctionRecorded": "Sanction enregistrée.",
       "pointsRecorded": "Points enregistrés.",
+      "threadStarted": "Conversation ouverte.",
+      "messageSent": "Message envoyé.",
       "gradeRecorded": "Note enregistrée.",
       "homeworkCreated": "Devoir créé.",
       "bulletinGenerated": "Bulletin généré.",
@@ -354,6 +358,33 @@
         "notes": "Notes",
         "submit": "Enregistrer la demande",
         "pending": "Enregistrement…"
+      }
+    },
+    "messages": {
+      "title": "Messagerie",
+      "subtitle": "Échangez avec les familles et les enseignants autour de chaque élève.",
+      "new": {
+        "title": "Nouvelle conversation",
+        "student": "Élève",
+        "subject": "Objet",
+        "body": "Message initial (optionnel)",
+        "submit": "Ouvrir la conversation",
+        "pending": "Ouverture…"
+      },
+      "list": {
+        "title": "Conversations",
+        "empty": "Aucune conversation pour le moment.",
+        "open": "Ouvrir"
+      },
+      "thread": {
+        "back": "← Toutes les conversations",
+        "empty": "Aucun message dans cette conversation.",
+        "reply": "Répondre",
+        "body": "Votre message",
+        "submit": "Envoyer",
+        "pending": "Envoi…",
+        "you": "Vous",
+        "unknownSender": "Utilisateur supprimé"
       }
     },
     "attendance": {

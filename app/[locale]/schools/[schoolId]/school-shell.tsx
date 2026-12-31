@@ -10,6 +10,7 @@ const messages = { fr, ar }
 
 type Section =
   | 'notifications'
+  | 'messages'
   | 'students'
   | 'classes'
   | 'levels'
@@ -70,7 +71,10 @@ export async function SchoolShell({
   const groups: NavGroup[] = [
     {
       label: t.navGroups.communication,
-      items: [item('notifications', t.nav.notifications)],
+      items: [
+        item('notifications', t.nav.notifications),
+        ...(canViewAcademics ? [item('messages', t.nav.messages)] : []),
+      ],
     },
   ]
 

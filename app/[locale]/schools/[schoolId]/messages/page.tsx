@@ -1,0 +1,344 @@
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import { pickEmbedded, type Locale } from '@/lib/schools'
+import { getUserEmails } from '@/lib/server/admin'
+import { createSupabaseServerClient } from '@/lib/server/ssr'
+import { cardClass, inputClass, labelClass } from '@/lib/ui'
+import ar from '@/messages/ar.json'
+import fr from '@/messages/fr.json'
+import { ActionForm } from '../action-form'
+import { sendMessageAction, startThreadAction } from '../actions'
+import { SchoolShell } from '../school-shell'
+
+const messages = { fr, ar }
+
+export const instant = false
+
+function resolveLocale(value: string): Locale {
+  if (value === 'fr' || value === 'ar') return value
+  notFound()
+}
+
+type StudentRow = { id: string; first_name: string; last_name: string }
+
+type StudentEmbedded =
+  | { first_name: string; last_name: string }
+  | { first_name: string; last_name: string }[]
+  | null
+
+type ThreadRow = {
+  id: string
+  subject: string
+  student_id: string
+  last_message_at: string
+  students: StudentEmbedded
+}
+
+type MessageRow = {
+  id: string
+  sender_id: string | null
+  body: string
+  created_at: string
+}
+
+function studentName(embedded: StudentEmbedded): string | null {
+  const student = pickEmbedded(embedded)
+  return student ? `${student.last_name} ${student.first_name}` : null
+}
+
+function formatDateTime(value: string, locale: Locale): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-MA' : 'fr-FR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'Africa/Casablanca',
+  }).format(date)
+}
+
+export default async function MessagesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; schoolId: string }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const { locale: rawLocale, schoolId } = await params
+  const locale = resolveLocale(rawLocale)
+  const t = messages[locale].admin
+  const { view } = await searchParams
+  const viewId = typeof view === 'string' && view ? view : null
+
+  const supabase = await createSupabaseServerClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect(`/${locale}/login`)
+
+  const { data: studentData, error: studentError } = await supabase
+    .from('students')
+    .select('id, first_name, last_name')
+    .eq('school_id', schoolId)
+    .order('last_name')
+    .order('first_name')
+  if (studentError) throw studentError
+  const students = (studentData ?? []) as unknown as StudentRow[]
+
+  const { data: threadData, error: threadError } = await supabase
+    .from('message_threads')
+    .select(
+      'id, subject, student_id, last_message_at, students(first_name, last_name)',
+    )
+    .eq('school_id', schoolId)
+    .order('last_message_at', { ascending: false })
+    .limit(50)
+  if (threadError) throw threadError
+  const threads = (threadData ?? []) as unknown as ThreadRow[]
+
+  let activeThread: ThreadRow | null = null
+  let threadMessages: MessageRow[] = []
+  const senderLabels = new Map<string, string>()
+
+  if (viewId) {
+    const { data: threadRow, error: threadRowError } = await supabase
+      .from('message_threads')
+      .select(
+        'id, subject, student_id, last_message_at, students(first_name, last_name)',
+      )
+      .eq('school_id', schoolId)
+      .eq('id', viewId)
+      .maybeSingle()
+    if (threadRowError) throw threadRowError
+    if (!threadRow) notFound()
+    activeThread = threadRow as unknown as ThreadRow
+
+    const { data: messageData, error: messageError } = await supabase
+      .from('messages')
+      .select('id, sender_id, body, created_at')
+      .eq('school_id', schoolId)
+      .eq('thread_id', viewId)
+      .order('created_at', { ascending: true })
+      .limit(200)
+    if (messageError) throw messageError
+    threadMessages = (messageData ?? []) as unknown as MessageRow[]
+
+    const senderIds = [
+      ...new Set(
+        threadMessages
+          .map((message) => message.sender_id)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ]
+    const emails = await getUserEmails(senderIds)
+    for (const id of senderIds) {
+      senderLabels.set(
+        id,
+        id === user.id
+          ? t.messages.thread.you
+          : (emails.get(id) ?? t.messages.thread.unknownSender),
+      )
+    }
+  }
+
+  return (
+    <SchoolShell locale={locale} schoolId={schoolId} active="messages">
+      <div className="space-y-6">
+        <header>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
+            {t.messages.title}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t.messages.subtitle}
+          </p>
+        </header>
+
+        {activeThread ? (
+          <section className={cardClass}>
+            <Link
+              href={`/${locale}/schools/${schoolId}/messages`}
+              className="text-sm font-medium text-primary"
+            >
+              {t.messages.thread.back}
+            </Link>
+            <h3 className="mt-3 text-lg font-semibold text-foreground">
+              {activeThread.subject}
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {studentName(activeThread.students) ?? '—'}
+            </p>
+
+            {threadMessages.length === 0 ? (
+              <p className="mt-4 text-sm text-muted-foreground">
+                {t.messages.thread.empty}
+              </p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {threadMessages.map((message) => (
+                  <li
+                    key={message.id}
+                    className={
+                      message.sender_id === user.id
+                        ? 'rounded-lg bg-primary-soft p-3'
+                        : 'rounded-lg bg-muted p-3'
+                    }
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">
+                        {message.sender_id
+                          ? (senderLabels.get(message.sender_id) ??
+                            t.messages.thread.unknownSender)
+                          : t.messages.thread.unknownSender}
+                      </span>
+                      <span>{formatDateTime(message.created_at, locale)}</span>
+                    </div>
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">
+                      {message.body}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="mt-6">
+              <h4 className="text-sm font-semibold text-foreground">
+                {t.messages.thread.reply}
+              </h4>
+              <ActionForm
+                action={sendMessageAction}
+                submitLabel={t.messages.thread.submit}
+                pendingLabel={t.messages.thread.pending}
+                errorMessages={t.errors}
+                successMessages={t.success}
+              >
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="schoolId" value={schoolId} />
+                <input
+                  type="hidden"
+                  name="threadId"
+                  value={activeThread.id}
+                />
+                <div className="space-y-2">
+                  <label htmlFor="reply-body" className={labelClass}>
+                    {t.messages.thread.body}
+                  </label>
+                  <textarea
+                    id="reply-body"
+                    name="body"
+                    rows={3}
+                    required
+                    maxLength={2000}
+                    className={inputClass}
+                  />
+                </div>
+              </ActionForm>
+            </div>
+          </section>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className={cardClass}>
+              <h3 className="text-lg font-semibold text-foreground">
+                {t.messages.new.title}
+              </h3>
+              <ActionForm
+                action={startThreadAction}
+                submitLabel={t.messages.new.submit}
+                pendingLabel={t.messages.new.pending}
+                errorMessages={t.errors}
+                successMessages={t.success}
+              >
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="schoolId" value={schoolId} />
+
+                <div className="space-y-2">
+                  <label htmlFor="thread-student" className={labelClass}>
+                    {t.messages.new.student}
+                  </label>
+                  <select
+                    id="thread-student"
+                    name="studentId"
+                    required
+                    defaultValue=""
+                    className={inputClass}
+                  >
+                    <option value="" disabled>
+                      {t.select}
+                    </option>
+                    {students.map((student) => (
+                      <option key={student.id} value={student.id}>
+                        {student.last_name} {student.first_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="thread-subject" className={labelClass}>
+                    {t.messages.new.subject}
+                  </label>
+                  <input
+                    id="thread-subject"
+                    name="subject"
+                    type="text"
+                    required
+                    maxLength={200}
+                    className={inputClass}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="thread-body" className={labelClass}>
+                    {t.messages.new.body}
+                  </label>
+                  <textarea
+                    id="thread-body"
+                    name="body"
+                    rows={3}
+                    maxLength={2000}
+                    className={inputClass}
+                  />
+                </div>
+              </ActionForm>
+            </section>
+
+            <section className={cardClass}>
+              <h3 className="text-lg font-semibold text-foreground">
+                {t.messages.list.title}
+              </h3>
+              {threads.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {t.messages.list.empty}
+                </p>
+              ) : (
+                <ul className="mt-3 divide-y divide-border">
+                  {threads.map((thread) => (
+                    <li
+                      key={thread.id}
+                      className="py-3 first:pt-0 last:pb-0"
+                    >
+                      <Link
+                        href={`/${locale}/schools/${schoolId}/messages?view=${thread.id}`}
+                        className="block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-medium text-primary">
+                            {thread.subject}
+                          </p>
+                          <span className="text-xs text-muted-foreground">
+                            {formatDateTime(thread.last_message_at, locale)}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                          {studentName(thread.students) ?? '—'}
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        )}
+      </div>
+    </SchoolShell>
+  )
+}

@@ -27,6 +27,7 @@ import {
   recordPoints,
   recordSanction,
 } from '@/lib/server/discipline'
+import { sendMessage, startThread } from '@/lib/server/messaging'
 import { generateBulletin, validateBulletin } from '@/lib/server/bulletins'
 import { createHomework } from '@/lib/server/homework'
 import { recordGrade } from '@/lib/server/grades'
@@ -81,6 +82,7 @@ const KNOWN_ERRORS = new Set([
   'last_direction',
   'notification_not_found',
   'incident_not_found',
+  'thread_not_found',
 ])
 
 const STAFF_ROLES = [
@@ -1385,6 +1387,53 @@ export async function markAllNotificationsReadAction(
     await markAllNotificationsRead(ctx.userId, ctx.schoolId)
     revalidateSection(ctx, 'notifications')
     return { ok: 'allNotificationsRead' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function startThreadAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const studentId = formValue(formData, 'studentId')
+    if (!studentId) return { error: 'invalid' }
+
+    await startThread(ctx.userId, ctx.schoolId, {
+      studentId,
+      subject: formValue(formData, 'subject'),
+      body: formValue(formData, 'body'),
+    })
+    revalidateSection(ctx, 'messages')
+    return { ok: 'threadStarted' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function sendMessageAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const threadId = formValue(formData, 'threadId')
+    if (!threadId) return { error: 'invalid' }
+
+    await sendMessage(ctx.userId, ctx.schoolId, {
+      threadId,
+      body: formValue(formData, 'body'),
+    })
+    revalidateSection(ctx, 'messages')
+    return { ok: 'messageSent' }
   } catch (error) {
     return errorState(error)
   }

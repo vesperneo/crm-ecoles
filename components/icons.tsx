@@ -333,8 +333,17 @@ export function ShieldIcon(props: IconProps) {
   )
 }
 
+export function MessageIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </Svg>
+  )
+}
+
 export const navIconByKey: Record<string, ComponentType<IconProps>> = {
   notifications: BellIcon,
+  messages: MessageIcon,
   students: UsersIcon,
   classes: GraduationCapIcon,
   levels: LayersIcon,
