@@ -105,6 +105,9 @@ export type AccountingExportRange = {
   to?: string | null
 }
 
+/** Rows per page — matches the hosted PostgREST response cap. */
+const EXPORT_PAGE_SIZE = 1000
+
 /**
  * Parses an optional YYYY-MM-DD export bound: blank → null, malformed
  * calendar date → `invalid`.
@@ -152,49 +155,71 @@ export async function buildPaymentsCsv(
   const to = parseAccountingDate(range.to)
   if (from && to && from > to) throw new Error('invalid')
 
-  let query = supabase
-    .from('payments')
-    .select(
-      'invoice_id, receipt_no, paid_on, amount, method, reference, voided_at, void_reason',
-    )
-    .eq('school_id', schoolId)
-  if (from) query = query.gte('paid_on', from)
-  if (to) query = query.lte('paid_on', to)
-  const { data: paymentData, error: paymentError } = await query
-    .order('paid_on', { ascending: true })
-    .order('receipt_no', { ascending: true })
-  if (paymentError) throw paymentError
+  // PostgREST caps a single response (1000 rows on hosted Supabase), so
+  // every read is paginated with a deterministic order to never truncate.
+  const payments: ExportPaymentRow[] = []
+  for (let offset = 0; ; offset += EXPORT_PAGE_SIZE) {
+    let query = supabase
+      .from('payments')
+      .select(
+        'invoice_id, receipt_no, paid_on, amount, method, reference, voided_at, void_reason',
+      )
+      .eq('school_id', schoolId)
+    if (from) query = query.gte('paid_on', from)
+    if (to) query = query.lte('paid_on', to)
+    const { data, error } = await query
+      .order('paid_on', { ascending: true })
+      .order('receipt_no', { ascending: true })
+      .range(offset, offset + EXPORT_PAGE_SIZE - 1)
+    if (error) throw error
+    const page = (data ?? []) as unknown as ExportPaymentRow[]
+    payments.push(...page)
+    if (page.length < EXPORT_PAGE_SIZE) break
+  }
 
-  const payments = (paymentData ?? []) as unknown as ExportPaymentRow[]
   const lines = [EXPORT_PAYMENT_COLUMNS.join(CSV_DELIMITER)]
   if (payments.length === 0) return `${lines.join('\r\n')}\r\n`
 
-  const invoiceIds = [...new Set(payments.map((row) => row.invoice_id))]
-  const { data: invoiceData, error: invoiceError } = await supabase
-    .from('invoices')
-    .select('id, student_id, label')
-    .eq('school_id', schoolId)
-    .in('id', invoiceIds)
-  if (invoiceError) throw invoiceError
-  const invoices = (invoiceData ?? []) as unknown as {
-    id: string
-    student_id: string
-    label: string
-  }[]
+  const invoices: { id: string; student_id: string; label: string }[] = []
+  for (let offset = 0; ; offset += EXPORT_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('invoices')
+      .select('id, student_id, label')
+      .eq('school_id', schoolId)
+      .order('id', { ascending: true })
+      .range(offset, offset + EXPORT_PAGE_SIZE - 1)
+    if (error) throw error
+    const page = (data ?? []) as unknown as {
+      id: string
+      student_id: string
+      label: string
+    }[]
+    invoices.push(...page)
+    if (page.length < EXPORT_PAGE_SIZE) break
+  }
   const invoiceById = new Map(invoices.map((row) => [row.id, row]))
 
-  const studentIds = [...new Set(invoices.map((row) => row.student_id))]
-  const { data: studentData, error: studentError } = await supabase
-    .from('students')
-    .select('id, first_name, last_name')
-    .eq('school_id', schoolId)
-    .in('id', studentIds)
-  if (studentError) throw studentError
-  const students = (studentData ?? []) as unknown as {
+  const students: {
     id: string
     first_name: string
     last_name: string
-  }[]
+  }[] = []
+  for (let offset = 0; ; offset += EXPORT_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('students')
+      .select('id, first_name, last_name')
+      .eq('school_id', schoolId)
+      .order('id', { ascending: true })
+      .range(offset, offset + EXPORT_PAGE_SIZE - 1)
+    if (error) throw error
+    const page = (data ?? []) as unknown as {
+      id: string
+      first_name: string
+      last_name: string
+    }[]
+    students.push(...page)
+    if (page.length < EXPORT_PAGE_SIZE) break
+  }
   const studentById = new Map(students.map((row) => [row.id, row]))
 
   for (const payment of payments) {
