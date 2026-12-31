@@ -20,6 +20,19 @@ let studentA2: string
 let studentB: string
 let threadId: string
 
+async function unreadFor(
+  user: TestUser,
+  schoolId: string,
+  thread: string,
+): Promise<number | undefined> {
+  const { data, error } = await user.client.rpc('message_thread_unread', {
+    p_school: schoolId,
+  })
+  expect(error).toBeNull()
+  const rows = (data ?? []) as { thread_id: string; unread_count: number }[]
+  return rows.find((row) => row.thread_id === thread)?.unread_count
+}
+
 async function insertClass(name: string): Promise<string> {
   const { data: year, error: yearError } = await admin
     .from('academic_years')
@@ -465,4 +478,141 @@ test('libellés des expéditeurs : nom du parent, rôle du personnel, rien pour 
     expect(deniedError).toBeNull()
     expect(denied ?? []).toEqual([])
   }
+})
+
+test('non lus : chaque participant voit ses propres compteurs, jamais ceux des autres', async () => {
+  const { id } = await startThread(parentA.id, A, {
+    studentId: studentA1,
+    subject: 'Non lus',
+    body: 'Question',
+  })
+  await sendMessage(parentA.id, A, { threadId: id, body: 'Relance' })
+
+  // L'auteur des messages n'a rien de non lu.
+  expect(await unreadFor(parentA, A, id)).toBe(0)
+  // Les autres participants comptent les deux messages du parent.
+  expect(await unreadFor(teacherA, A, id)).toBe(2)
+  expect(await unreadFor(dirA, A, id)).toBe(2)
+  expect(await unreadFor(secA, A, id)).toBe(2)
+
+  // Non-participants : aucune ligne pour ce fil, aucune fuite inter-école.
+  expect(await unreadFor(parentOther, A, id)).toBeUndefined()
+  expect(await unreadFor(teacherA2, A, id)).toBeUndefined()
+  expect(await unreadFor(dirB, A, id)).toBeUndefined()
+  expect(await unreadFor(parentA, B, id)).toBeUndefined()
+})
+
+test('marquer lu : compteurs à zéro, réponses ultérieures non lues, accusé unique et idempotent', async () => {
+  const { id } = await startThread(parentA.id, A, {
+    studentId: studentA1,
+    subject: 'Accusés',
+    body: 'Bonjour',
+  })
+  expect(await unreadFor(teacherA, A, id)).toBe(1)
+  expect(await unreadFor(dirA, A, id)).toBe(1)
+
+  // L'enseignant lit : son compteur passe à zéro, ceux des autres ne bougent pas.
+  const { error: firstRead } = await teacherA.client.rpc('mark_thread_read', {
+    p_thread: id,
+  })
+  expect(firstRead).toBeNull()
+  expect(await unreadFor(teacherA, A, id)).toBe(0)
+  expect(await unreadFor(dirA, A, id)).toBe(1)
+
+  // Idempotent : un seul accusé par fil et utilisateur.
+  const { error: secondRead } = await teacherA.client.rpc(
+    'mark_thread_read',
+    { p_thread: id },
+  )
+  expect(secondRead).toBeNull()
+  const { data: teacherReceipts, error: receiptsError } = await admin
+    .from('message_reads')
+    .select('user_id, school_id, last_read_at')
+    .eq('thread_id', id)
+  expect(receiptsError).toBeNull()
+  expect(teacherReceipts).toHaveLength(1)
+  expect(teacherReceipts?.[0]).toMatchObject({
+    user_id: teacherA.id,
+    school_id: A,
+  })
+  expect(teacherReceipts?.[0]?.last_read_at).toBeTruthy()
+
+  // Réponse de l'enseignant : le parent la voit non lue, l'enseignant non.
+  await sendMessage(teacherA.id, A, { threadId: id, body: 'Réponse' })
+  expect(await unreadFor(teacherA, A, id)).toBe(0)
+  expect(await unreadFor(parentA, A, id)).toBe(1)
+  expect(await unreadFor(dirA, A, id)).toBe(2)
+
+  // Le parent lit puis l'enseignant écrit encore : seul le nouveau message compte.
+  const { error: parentRead } = await parentA.client.rpc('mark_thread_read', {
+    p_thread: id,
+  })
+  expect(parentRead).toBeNull()
+  expect(await unreadFor(parentA, A, id)).toBe(0)
+  await sendMessage(teacherA.id, A, { threadId: id, body: 'Deuxième réponse' })
+  expect(await unreadFor(parentA, A, id)).toBe(1)
+
+  // Chacun ne lit que son propre accusé ; la direction n'a encore rien marqué.
+  const { data: parentReceipts } = await parentA.client
+    .from('message_reads')
+    .select('user_id')
+    .eq('thread_id', id)
+  expect(parentReceipts).toEqual([{ user_id: parentA.id }])
+  const { data: dirReceipts } = await dirA.client
+    .from('message_reads')
+    .select('user_id')
+    .eq('thread_id', id)
+  expect(dirReceipts ?? []).toEqual([])
+})
+
+test('marquer lu : non-participants et fils inconnus refusés, écriture directe interdite', async () => {
+  const { id } = await startThread(parentA.id, A, {
+    studentId: studentA1,
+    subject: 'Accès accusés',
+    body: 'Bonjour',
+  })
+
+  for (const outsider of [parentOther, teacherA2, dirB]) {
+    const { error } = await outsider.client.rpc('mark_thread_read', {
+      p_thread: id,
+    })
+    expect(error).not.toBeNull()
+    expect(error?.message).toContain('thread_not_found')
+  }
+  const { error: unknownThread } = await parentA.client.rpc(
+    'mark_thread_read',
+    { p_thread: crypto.randomUUID() },
+  )
+  expect(unknownThread).not.toBeNull()
+  expect(unknownThread?.message).toContain('thread_not_found')
+
+  // Aucun accusé n'a été créé par ces tentatives.
+  const { data: receipts } = await admin
+    .from('message_reads')
+    .select('user_id')
+    .eq('thread_id', id)
+  expect(receipts ?? []).toEqual([])
+
+  // Le client ne peut ni insérer, ni modifier, ni supprimer un accusé.
+  const { error: insertError } = await parentA.client
+    .from('message_reads')
+    .insert({
+      thread_id: id,
+      user_id: parentA.id,
+      school_id: A,
+      last_read_at: new Date().toISOString(),
+    })
+  expect(insertError).not.toBeNull()
+
+  const { error: updateError } = await parentOther.client
+    .from('message_reads')
+    .update({ last_read_at: new Date().toISOString() })
+    .eq('thread_id', id)
+  expect(updateError).not.toBeNull()
+
+  const { error: deleteError } = await parentA.client
+    .from('message_reads')
+    .delete()
+    .eq('thread_id', id)
+  expect(deleteError).not.toBeNull()
 })
