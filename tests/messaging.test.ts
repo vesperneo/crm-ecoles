@@ -33,6 +33,32 @@ async function unreadFor(
   return rows.find((row) => row.thread_id === thread)?.unread_count
 }
 
+type MessageNotification = {
+  id: string
+  user_id: string
+  title: string
+  body: string | null
+  payload: { thread_id?: string; message_id?: string; student_id?: string }
+  read_at: string | null
+}
+
+async function messageNotificationsFor(
+  userId: string,
+  schoolId: string,
+  thread: string,
+): Promise<MessageNotification[]> {
+  const { data, error } = await admin
+    .from('notifications')
+    .select('id, user_id, title, body, payload, read_at')
+    .eq('school_id', schoolId)
+    .eq('user_id', userId)
+    .eq('type', 'message_received')
+  expect(error).toBeNull()
+  return ((data ?? []) as MessageNotification[]).filter(
+    (row) => row.payload?.thread_id === thread,
+  )
+}
+
 async function insertClass(name: string): Promise<string> {
   const { data: year, error: yearError } = await admin
     .from('academic_years')
@@ -615,4 +641,114 @@ test('marquer lu : non-participants et fils inconnus refusés, écriture directe
     .delete()
     .eq('thread_id', id)
   expect(deleteError).not.toBeNull()
+})
+
+test('nouveau message : notification in-app aux autres participants, pas à l’expéditeur ni aux intrus', async () => {
+  const { id } = await startThread(parentA.id, A, {
+    studentId: studentA1,
+    subject: 'Devoir de lecture',
+    body: 'Bonjour, Lina a du mal avec les sons ch et ou.',
+  })
+
+  expect(await messageNotificationsFor(parentA.id, A, id)).toEqual([])
+  for (const outsider of [parentOther, teacherA2]) {
+    expect(await messageNotificationsFor(outsider.id, A, id)).toEqual([])
+  }
+  expect(await messageNotificationsFor(dirB.id, B, id)).toEqual([])
+
+  const teacherRows = await messageNotificationsFor(teacherA.id, A, id)
+  expect(teacherRows).toHaveLength(1)
+  expect(teacherRows[0]).toMatchObject({
+    user_id: teacherA.id,
+    title: 'Nouveau message — A1 Lina',
+    body: 'Devoir de lecture : Bonjour, Lina a du mal avec les sons ch et ou.',
+    read_at: null,
+  })
+  expect(teacherRows[0].payload).toMatchObject({
+    thread_id: id,
+    student_id: studentA1,
+  })
+  expect(teacherRows[0].payload.message_id).toBeTruthy()
+
+  // La direction et le secrétariat sont aussi participants du fil.
+  expect(await messageNotificationsFor(dirA.id, A, id)).toHaveLength(1)
+  expect(await messageNotificationsFor(secA.id, A, id)).toHaveLength(1)
+
+  // RLS : le destinataire lit sa notification, l'intrus n'y voit rien.
+  const { data: ownRows } = await teacherA.client
+    .from('notifications')
+    .select('id, type, title')
+    .eq('id', teacherRows[0].id)
+  expect(ownRows).toEqual([
+    {
+      id: teacherRows[0].id,
+      type: 'message_received',
+      title: 'Nouveau message — A1 Lina',
+    },
+  ])
+  const { data: outsiderRows } = await parentOther.client
+    .from('notifications')
+    .select('id')
+    .eq('id', teacherRows[0].id)
+  expect(outsiderRows ?? []).toEqual([])
+})
+
+test('réponses : une seule notification non lue par fil, nouvel envoi après lecture', async () => {
+  const { id } = await startThread(parentA.id, A, {
+    studentId: studentA1,
+    subject: 'Sortie scolaire',
+    body: 'Faut-il une autorisation ?',
+  })
+  expect(await messageNotificationsFor(teacherA.id, A, id)).toHaveLength(1)
+  expect(await messageNotificationsFor(dirA.id, A, id)).toHaveLength(1)
+
+  // Réponse de l'enseignant : le parent est notifié ; l'enseignant (expéditeur)
+  // et la direction (déjà une notification non lue pour ce fil) ne le sont pas.
+  await sendMessage(teacherA.id, A, {
+    threadId: id,
+    body: 'Oui, le formulaire est dans le carnet.',
+  })
+  const parentRows = await messageNotificationsFor(parentA.id, A, id)
+  expect(parentRows).toHaveLength(1)
+  expect(parentRows[0].body).toBe(
+    'Sortie scolaire : Oui, le formulaire est dans le carnet.',
+  )
+  expect(await messageNotificationsFor(teacherA.id, A, id)).toHaveLength(1)
+  expect(await messageNotificationsFor(dirA.id, A, id)).toHaveLength(1)
+
+  // La direction lit sa notification : le message suivant la notifie à nouveau.
+  const dirRows = await messageNotificationsFor(dirA.id, A, id)
+  const { error: readError } = await dirA.client
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('id', dirRows[0].id)
+  expect(readError).toBeNull()
+
+  await sendMessage(parentA.id, A, { threadId: id, body: 'Merci.' })
+  expect(await messageNotificationsFor(dirA.id, A, id)).toHaveLength(2)
+  // Dédup : toujours un seul non-lu pour l'enseignant et pour le parent.
+  expect(await messageNotificationsFor(teacherA.id, A, id)).toHaveLength(1)
+  expect(await messageNotificationsFor(parentA.id, A, id)).toHaveLength(1)
+  // L'accusé de lecture du fil (message_reads) reste indépendant.
+  expect(await unreadFor(dirA, A, id)).toBe(3)
+})
+
+test('fil sans message initial : aucune notification avant le premier message ; aperçu borné', async () => {
+  const { id } = await startThread(parentA.id, A, {
+    studentId: studentA1,
+    subject: 'Fil vide',
+  })
+  for (const participant of [parentA, teacherA, dirA, secA]) {
+    expect(await messageNotificationsFor(participant.id, A, id)).toEqual([])
+  }
+
+  await sendMessage(dirA.id, A, {
+    threadId: id,
+    body: `Suite ${'x'.repeat(400)}`,
+  })
+  const rows = await messageNotificationsFor(teacherA.id, A, id)
+  expect(rows).toHaveLength(1)
+  expect(rows[0].body?.length).toBeLessThanOrEqual(200)
+  expect(rows[0].body?.endsWith('…')).toBe(true)
+  expect(await messageNotificationsFor(dirA.id, A, id)).toEqual([])
 })

@@ -4,13 +4,15 @@ import { pushToUsers } from './push'
 
 /**
  * Notification kinds. Lot 12: manual staff announcements; lot 13 adds the
- * automatic triggers (bulletin validated, payment recorded).
+ * automatic triggers (bulletin validated, payment recorded); lot 19 adds
+ * absences; lot 22d adds new messages in a conversation thread.
  */
 export const NOTIFICATION_TYPES = [
   'announcement',
   'bulletin_validated',
   'payment_recorded',
   'absence_recorded',
+  'message_received',
 ] as const
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]

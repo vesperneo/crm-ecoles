@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { assertStudentInSchool, getAdmin } from './admin'
+import { insertNotifications } from './notifications'
 
 export const THREAD_SUBJECT_MAX = 200
 export const MESSAGE_BODY_MAX = 2000
@@ -175,16 +176,27 @@ export async function startThread(
   const threadId = thread.id as string
 
   if (body) {
-    const { error: messageError } = await admin.from('messages').insert({
-      school_id: schoolId,
-      thread_id: threadId,
-      sender_id: callerId,
-      body,
-    })
+    const { data: message, error: messageError } = await admin
+      .from('messages')
+      .insert({
+        school_id: schoolId,
+        thread_id: threadId,
+        sender_id: callerId,
+        body,
+      })
+      .select('id')
+      .single()
     if (messageError) {
       await admin.from('message_threads').delete().eq('id', threadId)
       throw messageError
     }
+    await notifyNewMessage(admin, callerId, schoolId, {
+      threadId,
+      messageId: message.id as string,
+      studentId,
+      subject,
+      body,
+    })
   }
 
   return { id: threadId }
@@ -207,7 +219,7 @@ export async function sendMessage(
   const admin = getAdmin()
   const { data: thread, error: threadError } = await admin
     .from('message_threads')
-    .select('id, student_id')
+    .select('id, student_id, subject')
     .eq('id', threadId)
     .eq('school_id', schoolId)
     .maybeSingle()
@@ -233,5 +245,181 @@ export async function sendMessage(
     .single()
   if (error) throw error
 
+  await notifyNewMessage(admin, callerId, schoolId, {
+    threadId,
+    messageId: data.id as string,
+    studentId: thread.student_id as string,
+    subject: thread.subject as string,
+    body,
+  })
+
   return { id: data.id as string }
+}
+
+type ClassTeacherRow = {
+  class_id: string
+  academic_year_id: string
+  teacher_user_id: string
+}
+
+type StudentNameRow = { first_name: string; last_name: string }
+
+type NotificationPayloadRow = {
+  user_id: string
+  payload: { thread_id?: string } | null
+}
+
+/**
+ * Users allowed to read a thread about the student, mirroring the DB
+ * `is_thread_participant` rules (lot 22): direction/secretariat of the
+ * school, account-linked guardians of the student, and teachers assigned to
+ * one of the student's classes for the matching academic year. The sender is
+ * excluded so nobody is notified of their own message.
+ */
+async function listThreadRecipients(
+  admin: SupabaseClient,
+  callerId: string,
+  schoolId: string,
+  studentId: string,
+): Promise<string[]> {
+  const recipients = new Set<string>()
+
+  const { data: staff, error: staffError } = await admin
+    .from('memberships')
+    .select('user_id')
+    .eq('school_id', schoolId)
+    .in('role', ['direction', 'secretariat'])
+  if (staffError) throw staffError
+  for (const row of (staff ?? []) as { user_id: string }[]) {
+    recipients.add(row.user_id)
+  }
+
+  const { data: links, error: linksError } = await admin
+    .from('student_guardians')
+    .select('guardians(user_id)')
+    .eq('school_id', schoolId)
+    .eq('student_id', studentId)
+  if (linksError) throw linksError
+  for (const link of (links ?? []) as GuardianLinkRow[]) {
+    const guardian = Array.isArray(link.guardians)
+      ? link.guardians[0]
+      : link.guardians
+    if (guardian?.user_id) recipients.add(guardian.user_id)
+  }
+
+  const { data: enrollments, error: enrollmentsError } = await admin
+    .from('enrollments')
+    .select('class_id, academic_year_id')
+    .eq('school_id', schoolId)
+    .eq('student_id', studentId)
+  if (enrollmentsError) throw enrollmentsError
+  const enrollmentRows = (enrollments ?? []) as EnrollmentRow[]
+  if (enrollmentRows.length > 0) {
+    const { data: assignments, error: assignmentsError } = await admin
+      .from('class_teachers')
+      .select('class_id, academic_year_id, teacher_user_id')
+      .eq('school_id', schoolId)
+      .in(
+        'class_id',
+        enrollmentRows.map((row) => row.class_id),
+      )
+    if (assignmentsError) throw assignmentsError
+    const enrolled = new Set(
+      enrollmentRows.map((row) => `${row.class_id}:${row.academic_year_id}`),
+    )
+    for (const row of (assignments ?? []) as ClassTeacherRow[]) {
+      if (enrolled.has(`${row.class_id}:${row.academic_year_id}`)) {
+        recipients.add(row.teacher_user_id)
+      }
+    }
+  }
+
+  recipients.delete(callerId)
+  return [...recipients]
+}
+
+function excerpt(value: string, max: number): string {
+  const flat = value.replace(/\s+/g, ' ').trim()
+  if (flat.length <= max) return flat
+  return `${flat.slice(0, max - 1).trimEnd()}…`
+}
+
+/**
+ * Best-effort trigger (lot 22d): notifies the other thread participants
+ * in-app (and pushes through the lot 18 transport inside
+ * `insertNotifications`) when a message is posted. The message is already
+ * committed — failures are swallowed and never roll back the send.
+ *
+ * Deduplication: a recipient who still has an unread `message_received`
+ * notification for this thread is skipped, so a burst of messages produces a
+ * single notification. Once read, the next message notifies again.
+ */
+async function notifyNewMessage(
+  admin: SupabaseClient,
+  callerId: string,
+  schoolId: string,
+  input: {
+    threadId: string
+    messageId: string
+    studentId: string
+    subject: string
+    body: string
+  },
+): Promise<void> {
+  try {
+    const recipients = await listThreadRecipients(
+      admin,
+      callerId,
+      schoolId,
+      input.studentId,
+    )
+    if (recipients.length === 0) return
+
+    const { data: unread, error: unreadError } = await admin
+      .from('notifications')
+      .select('user_id, payload')
+      .eq('school_id', schoolId)
+      .eq('type', 'message_received')
+      .is('read_at', null)
+      .in('user_id', recipients)
+    if (unreadError) throw unreadError
+    const alreadyNotified = new Set(
+      ((unread ?? []) as NotificationPayloadRow[])
+        .filter((row) => row.payload?.thread_id === input.threadId)
+        .map((row) => row.user_id),
+    )
+    const targets = recipients.filter((id) => !alreadyNotified.has(id))
+    if (targets.length === 0) return
+
+    const { data: student, error: studentError } = await admin
+      .from('students')
+      .select('first_name, last_name')
+      .eq('id', input.studentId)
+      .eq('school_id', schoolId)
+      .maybeSingle()
+    if (studentError) throw studentError
+    const studentRow = student as StudentNameRow | null
+    const name = studentRow
+      ? `${studentRow.last_name} ${studentRow.first_name}`.trim()
+      : input.studentId
+    const title = `Nouveau message — ${name}`.slice(0, 200)
+
+    await insertNotifications(
+      targets.map((userId) => ({
+        schoolId,
+        userId,
+        type: 'message_received' as const,
+        title,
+        body: `${input.subject} : ${excerpt(input.body, 160)}`,
+        payload: {
+          thread_id: input.threadId,
+          message_id: input.messageId,
+          student_id: input.studentId,
+        },
+        createdBy: callerId,
+      })),
+    )
+  } catch {
+    // Best-effort: the message stays posted, the notification is lost.
+  }
 }
