@@ -133,6 +133,18 @@ function formatCsvAmount(value: number | string): string {
   return Number.isFinite(parsed) ? parsed.toFixed(2) : ''
 }
 
+/** Converts a numeric(10,2) amount to integer cents (exact sums, no float drift). */
+function toCents(value: number | string): number {
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0
+}
+
+function formatCents(cents: number): string {
+  const sign = cents < 0 ? '-' : ''
+  const abs = Math.abs(cents)
+  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`
+}
+
 /**
  * CSV export of the school's payments journal (lot 23 — accounting export).
  *
@@ -239,6 +251,174 @@ export async function buildPaymentsCsv(
         csvField(voided ? 'voided' : 'valid'),
         csvField(voided ? payment.voided_at?.slice(0, 10) : ''),
         csvField(voided ? payment.void_reason : ''),
+      ].join(CSV_DELIMITER),
+    )
+  }
+  return `${lines.join('\r\n')}\r\n`
+}
+
+export const EXPORT_INVOICE_COLUMNS = [
+  'student_last_name',
+  'student_first_name',
+  'label',
+  'amount',
+  'paid',
+  'remaining',
+  'due_date',
+  'status',
+  'invoiced_on',
+] as const
+
+export type InvoicesExportFilter = 'all' | 'outstanding'
+
+/** Parses the optional `only` query value: blank/`all` or `outstanding`. */
+export function normalizeInvoiceExportFilter(
+  value: string | null | undefined,
+): InvoicesExportFilter {
+  const trimmed = (value ?? '').trim()
+  if (!trimmed || trimmed === 'all') return 'all'
+  if (trimmed === 'outstanding') return 'outstanding'
+  throw new Error('invalid')
+}
+
+type ExportInvoiceRow = {
+  id: string
+  student_id: string
+  label: string
+  amount: number | string
+  due_date: string | null
+  status: string
+  created_at: string
+}
+
+type ExportInvoicePaymentRow = {
+  invoice_id: string
+  amount: number | string
+  voided_at: string | null
+}
+
+/**
+ * CSV export of the school's invoices / receivables (lot 24 — accounting
+ * export): one row per invoice with the amount, the paid total (voided
+ * payments excluded, summed in integer cents) and the remaining balance
+ * (`amount - paid`, can be negative when overpaid). Optional
+ * `only: 'outstanding'` keeps invoices with a positive remaining balance
+ * (unpaid + partial). Rows are sorted by student name, then due date (no due
+ * date last), then invoice id.
+ *
+ * Amounts are plain decimals with a dot (`500.00`); dates are `YYYY-MM-DD`
+ * (`invoiced_on` is the creation date). Reads are paginated (hosted
+ * PostgREST caps a single response at 1000 rows) and run through the
+ * caller's client so RLS applies on top of the route's role check.
+ */
+export async function buildInvoicesCsv(
+  supabase: SupabaseClient,
+  schoolId: string,
+  options: { only?: string | null } = {},
+): Promise<string> {
+  const only = normalizeInvoiceExportFilter(options.only)
+
+  const invoices: ExportInvoiceRow[] = []
+  for (let offset = 0; ; offset += EXPORT_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('invoices')
+      .select('id, student_id, label, amount, due_date, status, created_at')
+      .eq('school_id', schoolId)
+      .order('id', { ascending: true })
+      .range(offset, offset + EXPORT_PAGE_SIZE - 1)
+    if (error) throw error
+    const page = (data ?? []) as unknown as ExportInvoiceRow[]
+    invoices.push(...page)
+    if (page.length < EXPORT_PAGE_SIZE) break
+  }
+
+  const lines = [EXPORT_INVOICE_COLUMNS.join(CSV_DELIMITER)]
+  if (invoices.length === 0) return `${lines.join('\r\n')}\r\n`
+
+  const paidCentsByInvoice = new Map<string, number>()
+  for (let offset = 0; ; offset += EXPORT_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('payments')
+      .select('invoice_id, amount, voided_at')
+      .eq('school_id', schoolId)
+      .order('id', { ascending: true })
+      .range(offset, offset + EXPORT_PAGE_SIZE - 1)
+    if (error) throw error
+    const page = (data ?? []) as unknown as ExportInvoicePaymentRow[]
+    for (const payment of page) {
+      if (payment.voided_at != null) continue
+      paidCentsByInvoice.set(
+        payment.invoice_id,
+        (paidCentsByInvoice.get(payment.invoice_id) ?? 0) +
+          toCents(payment.amount),
+      )
+    }
+    if (page.length < EXPORT_PAGE_SIZE) break
+  }
+
+  const students: { id: string; first_name: string; last_name: string }[] = []
+  for (let offset = 0; ; offset += EXPORT_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('students')
+      .select('id, first_name, last_name')
+      .eq('school_id', schoolId)
+      .order('id', { ascending: true })
+      .range(offset, offset + EXPORT_PAGE_SIZE - 1)
+    if (error) throw error
+    const page = (data ?? []) as unknown as {
+      id: string
+      first_name: string
+      last_name: string
+    }[]
+    students.push(...page)
+    if (page.length < EXPORT_PAGE_SIZE) break
+  }
+  const studentById = new Map(students.map((row) => [row.id, row]))
+
+  const rows = invoices.map((invoice) => {
+    const student = studentById.get(invoice.student_id)
+    const amountCents = toCents(invoice.amount)
+    const paidCents = paidCentsByInvoice.get(invoice.id) ?? 0
+    return {
+      invoice,
+      lastName: student?.last_name ?? '',
+      firstName: student?.first_name ?? '',
+      amountCents,
+      paidCents,
+      remainingCents: amountCents - paidCents,
+    }
+  })
+
+  const filtered =
+    only === 'outstanding'
+      ? rows.filter((row) => row.remainingCents > 0)
+      : rows
+
+  filtered.sort((a, b) => {
+    const byLast = a.lastName.toLowerCase().localeCompare(b.lastName.toLowerCase())
+    if (byLast !== 0) return byLast
+    const byFirst = a.firstName
+      .toLowerCase()
+      .localeCompare(b.firstName.toLowerCase())
+    if (byFirst !== 0) return byFirst
+    const dueA = a.invoice.due_date ?? '9999-99-99'
+    const dueB = b.invoice.due_date ?? '9999-99-99'
+    if (dueA !== dueB) return dueA < dueB ? -1 : 1
+    return a.invoice.id < b.invoice.id ? -1 : a.invoice.id > b.invoice.id ? 1 : 0
+  })
+
+  for (const row of filtered) {
+    lines.push(
+      [
+        csvField(row.lastName),
+        csvField(row.firstName),
+        csvField(row.invoice.label),
+        csvField(formatCents(row.amountCents)),
+        csvField(formatCents(row.paidCents)),
+        csvField(formatCents(row.remainingCents)),
+        csvField(row.invoice.due_date),
+        csvField(row.invoice.status),
+        csvField(row.invoice.created_at.slice(0, 10)),
       ].join(CSV_DELIMITER),
     )
   }

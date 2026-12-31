@@ -3,8 +3,10 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { parseStudentsCsv } from '../lib/import'
 import { assertActiveSchoolStaff } from '../lib/server/admin'
 import {
+  buildInvoicesCsv,
   buildPaymentsCsv,
   buildStudentsCsv,
+  normalizeInvoiceExportFilter,
   parseAccountingDate,
 } from '../lib/server/export'
 import { createInvoice } from '../lib/server/invoices'
@@ -82,7 +84,7 @@ test('échappement CSV : guillemets et point-virgule', async () => {
   }
 })
 
-describe('export comptable du journal des paiements', () => {
+describe('export comptable (journal des paiements et factures)', () => {
   const HEADER =
     'receipt_no;paid_on;student_last_name;student_first_name;invoice_label;amount;method;reference;status;voided_on;void_reason'
 
@@ -92,6 +94,9 @@ describe('export comptable du journal des paiements', () => {
   let secC: { id: string; client: SupabaseClient }
   let dirD: { id: string; client: SupabaseClient }
   let payment4: string
+  let invoice1: string
+  let invoice2: string
+  let invoice3: string
 
   beforeAll(async () => {
     C = await createSchool(`Ecole compta ${crypto.randomUUID()}`)
@@ -131,18 +136,26 @@ describe('export comptable du journal des paiements', () => {
       })
     ).studentId
 
-    const invoice1 = (
+    invoice1 = (
       await createInvoice(comptC.id, C, {
         studentId: student1,
         label: 'Mensualité; octobre "A"',
         amount: '1000.00',
       })
     ).invoiceId
-    const invoice2 = (
+    invoice2 = (
       await createInvoice(comptC.id, C, {
         studentId: student2,
         label: 'Frais de dossier',
         amount: '300.00',
+      })
+    ).invoiceId
+    invoice3 = (
+      await createInvoice(comptC.id, C, {
+        studentId: student2,
+        label: 'Sortie scolaire',
+        amount: '150.00',
+        dueDate: '2026-11-15',
       })
     ).invoiceId
     const invoiceD = (
@@ -307,5 +320,76 @@ describe('export comptable du journal des paiements', () => {
         to: '2026-10-01',
       }),
     ).rejects.toThrow('invalid')
+  })
+
+  test('factures : payé hors annulés, reste dû exact, tri par élève puis échéance, échappement', async () => {
+    const csv = await buildInvoicesCsv(comptC.client, C)
+    const lines = csv.split('\r\n')
+    expect(lines[0]).toBe(
+      'student_last_name;student_first_name;label;amount;paid;remaining;due_date;status;invoiced_on',
+    )
+    expect(lines).toHaveLength(5) // en-tête + 3 factures + ligne vide finale
+
+    const { data: created } = await admin
+      .from('invoices')
+      .select('id, created_at')
+      .in('id', [invoice1, invoice2, invoice3])
+    const invoicedOn = new Map(
+      (created ?? []).map((row) => [
+        row.id as string,
+        (row.created_at as string).slice(0, 10),
+      ]),
+    )
+
+    // Facture 1 : 1000 facturé, 500 + 300 valides payés → reste 200 (partielle).
+    expect(lines[1]).toBe(
+      `"Benali; ""L""";Lina;"Mensualité; octobre ""A""";1000.00;800.00;200.00;;partial;${invoicedOn.get(invoice1)}`,
+    )
+    // Facture 3 : 150 facturé, échéance 2026-11-15, aucun paiement → impayée.
+    expect(lines[2]).toBe(
+      `Idrissi;Adam;Sortie scolaire;150.00;0.00;150.00;2026-11-15;unpaid;${invoicedOn.get(invoice3)}`,
+    )
+    // Facture 2 : 300 facturé, 300 valide + 50 annulé → payée (annulé exclu).
+    expect(lines[3]).toBe(
+      `Idrissi;Adam;Frais de dossier;300.00;300.00;0.00;;paid;${invoicedOn.get(invoice2)}`,
+    )
+    expect(lines[4]).toBe('')
+
+    // Aucune fuite de l'autre école.
+    expect(csv).not.toContain('Frais école D')
+    expect(csv).not.toContain('AutreEcole')
+  })
+
+  test('factures : filtre impayés uniquement, direction = comptable, filtre invalide refusé', async () => {
+    const outstanding = await buildInvoicesCsv(comptC.client, C, {
+      only: 'outstanding',
+    })
+    const lines = outstanding.split('\r\n')
+    expect(lines).toHaveLength(4) // en-tête + 2 impayées/partielles + vide
+    expect(lines[1]).toContain('"Benali; ""L"""')
+    expect(lines[1]).toContain(';200.00;;partial;')
+    expect(lines[2]).toContain(
+      'Idrissi;Adam;Sortie scolaire;150.00;0.00;150.00;2026-11-15;unpaid;',
+    )
+    expect(outstanding).not.toContain('Frais de dossier')
+
+    // `all`, vide ou blanc = toutes les factures ; direction = comptable.
+    for (const only of ['all', '', '  ', null, undefined] as const) {
+      expect(await buildInvoicesCsv(comptC.client, C, { only })).toBe(
+        await buildInvoicesCsv(dirC.client, C),
+      )
+    }
+    expect(normalizeInvoiceExportFilter('outstanding')).toBe('outstanding')
+    expect(normalizeInvoiceExportFilter(' all ')).toBe('all')
+    expect(normalizeInvoiceExportFilter('')).toBe('all')
+    expect(() => normalizeInvoiceExportFilter('bogus')).toThrow('invalid')
+    await expect(
+      buildInvoicesCsv(dirC.client, C, { only: 'bogus' }),
+    ).rejects.toThrow('invalid')
+
+    const emptySchool = await createSchool(`Ecole vide F ${crypto.randomUUID()}`)
+    expect(await buildInvoicesCsv(admin, emptySchool)).toBe(
+      'student_last_name;student_first_name;label;amount;paid;remaining;due_date;status;invoiced_on\r\n',
+    )
   })
 })
