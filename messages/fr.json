@@ -135,6 +135,7 @@
       "maternelle": "Maternelle",
       "admissions": "Admissions",
       "attendance": "Absences",
+      "discipline": "Discipline",
       "grades": "Notes",
       "homework": "Devoirs",
       "timetable": "Emploi du temps",
@@ -195,6 +196,7 @@
       "leadCreated": "Demande d'admission enregistrée.",
       "leadConverted": "Demande convertie : le compte élève a été créé.",
       "attendanceRecorded": "Absences enregistrées.",
+      "incidentRecorded": "Incident enregistré.",
       "gradeRecorded": "Note enregistrée.",
       "homeworkCreated": "Devoir créé.",
       "bulletinGenerated": "Bulletin généré.",
@@ -372,6 +374,29 @@
       "statuses": {
         "absent": "Absent",
         "justified": "Justifié"
+      }
+    },
+    "discipline": {
+      "title": "Discipline",
+      "subtitle": "Enregistrez et suivez les incidents de comportement des élèves.",
+      "form": {
+        "title": "Enregistrer un incident",
+        "student": "Élève",
+        "date": "Date",
+        "severity": "Gravité",
+        "category": "Catégorie",
+        "description": "Description",
+        "submit": "Enregistrer l’incident",
+        "pending": "Enregistrement…"
+      },
+      "recent": {
+        "title": "Incidents récents",
+        "empty": "Aucun incident enregistré."
+      },
+      "severity": {
+        "faible": "Faible",
+        "moyenne": "Moyenne",
+        "grave": "Grave"
       }
     },
     "grades": {

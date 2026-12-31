@@ -22,6 +22,7 @@ import {
   recordAttendance,
   type AttendanceStatus,
 } from '@/lib/server/attendance'
+import { recordDisciplineIncident } from '@/lib/server/discipline'
 import { generateBulletin, validateBulletin } from '@/lib/server/bulletins'
 import { createHomework } from '@/lib/server/homework'
 import { recordGrade } from '@/lib/server/grades'
@@ -803,6 +804,32 @@ export async function recordAttendanceAction(
     })
     revalidateSection(ctx, 'attendance')
     return { ok: 'attendanceRecorded' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function recordDisciplineIncidentAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const studentId = formValue(formData, 'studentId')
+    if (!studentId) return { error: 'invalid' }
+
+    await recordDisciplineIncident(ctx.userId, ctx.schoolId, {
+      studentId,
+      academicDate: formValue(formData, 'academicDate'),
+      category: formValue(formData, 'category'),
+      severity: formValue(formData, 'severity'),
+      description: formValue(formData, 'description'),
+    })
+    revalidateSection(ctx, 'discipline')
+    return { ok: 'incidentRecorded' }
   } catch (error) {
     return errorState(error)
   }

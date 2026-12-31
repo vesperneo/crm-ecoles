@@ -16,6 +16,7 @@ type Section =
   | 'maternelle'
   | 'admissions'
   | 'attendance'
+  | 'discipline'
   | 'grades'
   | 'homework'
   | 'timetable'
@@ -83,6 +84,7 @@ export async function SchoolShell({
         item('maternelle', t.nav.maternelle),
         item('admissions', t.nav.admissions),
         item('attendance', t.nav.attendance),
+        item('discipline', t.nav.discipline),
         item('grades', t.nav.grades),
         item('homework', t.nav.homework),
         item('timetable', t.nav.timetable),

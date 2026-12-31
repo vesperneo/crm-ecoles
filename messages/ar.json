@@ -135,6 +135,7 @@
       "maternelle": "التمدرس الأولي",
       "admissions": "القبول",
       "attendance": "الغيابات",
+      "discipline": "الانضباط",
       "grades": "النقط",
       "homework": "الواجبات",
       "timetable": "الجدول الزمني",
@@ -195,6 +196,7 @@
       "leadCreated": "تم تسجيل طلب القبول.",
       "leadConverted": "تم تحويل الطلب: تم إنشاء حساب التلميذ.",
       "attendanceRecorded": "تم تسجيل الغيابات.",
+      "incidentRecorded": "تم تسجيل الواقعة.",
       "gradeRecorded": "تم تسجيل النقطة.",
       "homeworkCreated": "تم إنشاء الواجب.",
       "bulletinGenerated": "تم إنشاء كشف النقط.",
@@ -372,6 +374,29 @@
       "statuses": {
         "absent": "غائب",
         "justified": "مبرَّر"
+      }
+    },
+    "discipline": {
+      "title": "الانضباط",
+      "subtitle": "سجّلوا وقائع السلوك للتلاميذ وتابعوها.",
+      "form": {
+        "title": "تسجيل واقعة سلوك",
+        "student": "التلميذ",
+        "date": "التاريخ",
+        "severity": "الخطورة",
+        "category": "الفئة",
+        "description": "الوصف",
+        "submit": "تسجيل الواقعة",
+        "pending": "جارٍ التسجيل…"
+      },
+      "recent": {
+        "title": "الوقائع الأخيرة",
+        "empty": "لم تُسجَّل أي وقائع."
+      },
+      "severity": {
+        "faible": "ضعيفة",
+        "moyenne": "متوسطة",
+        "grave": "خطيرة"
       }
     },
     "grades": {
