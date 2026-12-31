@@ -94,6 +94,22 @@ void main() {
     expect(find.text('Bonjour, des difficultés en lecture.'), findsOneWidget);
     expect(find.text('Très bien, merci.'), findsOneWidget);
     expect(find.textContaining('2026-12-26 10:30'), findsOneWidget);
+    expect(repository.markReadCalls, ['t1']);
+  });
+
+  testWidgets('marks the thread read in the background, even if the receipt fails', (
+    tester,
+  ) async {
+    final repository = FakeMessagingRepository()
+      ..markReadError = Exception('boom')
+      ..messagesByThread = {
+        't1': [buildMessage(id: 'm1', senderId: 'teacher-1', body: 'Bonjour')],
+      };
+    await pumpThread(tester, repository);
+
+    expect(repository.markReadCalls, isEmpty);
+    expect(find.text('Bonjour'), findsOneWidget);
+    expect(find.text('Une erreur est survenue.'), findsNothing);
   });
 
   testWidgets('reply sends the trimmed body and shows the message as "Vous"', (
@@ -112,6 +128,7 @@ void main() {
     expect(repository.sendCalls, [
       {'schoolId': 'school-1', 'threadId': 't1', 'body': 'Merci beaucoup'},
     ]);
+    expect(repository.markReadCalls, ['t1', 't1']);
     expect(find.text('Merci beaucoup'), findsOneWidget);
     expect(find.text('Vous'), findsOneWidget);
   });

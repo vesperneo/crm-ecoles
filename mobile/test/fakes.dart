@@ -295,12 +295,16 @@ class FakeMessagingRepository implements MessagingRepository {
   List<MessagingStudent> students = [];
   Map<String, List<MessageItem>> messagesByThread = {};
   Map<String, Map<String, SenderLabel>> labelsByThread = {};
+  Map<String, int> unreadByThread = {};
   Object? error;
+  Object? unreadError;
+  Object? markReadError;
 
   @override
   String? currentUserId = 'user-1';
 
   int listThreadsCalls = 0;
+  final List<String> markReadCalls = [];
   final List<Map<String, String?>> startCalls = [];
   final List<Map<String, String>> sendCalls = [];
   int _nextId = 1;
@@ -310,6 +314,21 @@ class FakeMessagingRepository implements MessagingRepository {
     if (error != null) throw error!;
     listThreadsCalls += 1;
     return threads;
+  }
+
+  @override
+  Future<Map<String, int>> unreadCounts(String schoolId) async {
+    if (error != null) throw error!;
+    if (unreadError != null) throw unreadError!;
+    return Map.of(unreadByThread);
+  }
+
+  @override
+  Future<void> markThreadRead(String threadId) async {
+    if (error != null) throw error!;
+    if (markReadError != null) throw markReadError!;
+    markReadCalls.add(threadId);
+    unreadByThread.remove(threadId);
   }
 
   @override

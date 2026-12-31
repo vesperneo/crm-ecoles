@@ -59,6 +59,7 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
       } catch (_) {
         // Labels are cosmetic: the messages stay readable without them.
       }
+      await _markRead();
       if (!mounted) return;
       setState(() {
         _messages = messages;
@@ -66,6 +67,14 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
       });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _markRead() async {
+    try {
+      await _repository.markThreadRead(widget.thread.id);
+    } catch (_) {
+      // Best-effort: the conversation stays readable if the receipt fails.
     }
   }
 
@@ -118,6 +127,7 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
       if (!mounted) return;
       _replyController.clear();
       final messages = await _repository.listMessages(widget.thread.id);
+      await _markRead();
       if (mounted) setState(() => _messages = messages);
     } catch (_) {
       if (mounted) setState(() => _error = strings.t(Str.errorGeneric));

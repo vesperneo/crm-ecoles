@@ -68,6 +68,46 @@ void main() {
     expect(find.text('Nouvelle conversation'), findsOneWidget);
   });
 
+  testWidgets('shows unread badge and clears it after opening the thread', (
+    tester,
+  ) async {
+    final repository = FakeMessagingRepository()
+      ..threads = [
+        buildThread(id: 't1'),
+        buildThread(id: 't2', subject: 'Sortie scolaire'),
+      ]
+      ..unreadByThread = {'t1': 2}
+      ..messagesByThread = {
+        't1': [buildMessage(body: 'Bonjour')],
+      };
+    await pumpMessages(tester, repository);
+
+    expect(find.text('2'), findsOneWidget);
+
+    await tester.tap(find.text('Suivi de lecture'));
+    await tester.pumpAndSettle();
+    expect(repository.markReadCalls, ['t1']);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('2'), findsNothing);
+    expect(find.text('Suivi de lecture'), findsOneWidget);
+  });
+
+  testWidgets('lists threads without badges when unread counts fail', (
+    tester,
+  ) async {
+    final repository = FakeMessagingRepository()
+      ..threads = [buildThread(id: 't1')]
+      ..unreadByThread = {'t1': 2}
+      ..unreadError = Exception('boom');
+    await pumpMessages(tester, repository);
+
+    expect(find.text('Suivi de lecture'), findsOneWidget);
+    expect(find.text('2'), findsNothing);
+    expect(find.text('Une erreur est survenue.'), findsNothing);
+  });
+
   testWidgets('shows the empty state', (tester) async {
     await pumpMessages(tester, FakeMessagingRepository());
 

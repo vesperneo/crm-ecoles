@@ -21,6 +21,7 @@ class MessagesScreen extends StatefulWidget {
 
 class _MessagesScreenState extends State<MessagesScreen> {
   List<MessageThread>? _threads;
+  Map<String, int> _unread = const {};
   bool _failed = false;
 
   MessagingRepository get _repository => context.read<MessagingRepository>();
@@ -41,8 +42,17 @@ class _MessagesScreenState extends State<MessagesScreen> {
     });
     try {
       final threads = await _repository.listThreads(_schoolId);
+      Map<String, int> unread = const {};
+      try {
+        unread = await _repository.unreadCounts(_schoolId);
+      } catch (_) {
+        // Unread badges are secondary: the list stays usable without them.
+      }
       if (!mounted) return;
-      setState(() => _threads = threads);
+      setState(() {
+        _threads = threads;
+        _unread = unread;
+      });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -132,9 +142,16 @@ class _MessagesScreenState extends State<MessagesScreen> {
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final thread = threads[index];
+        final unread = _unread[thread.id] ?? 0;
+        final theme = Theme.of(context);
         return Card(
           child: ListTile(
-            title: Text(thread.subject),
+            title: Text(
+              thread.subject,
+              style: unread > 0
+                  ? const TextStyle(fontWeight: FontWeight.w700)
+                  : null,
+            ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -142,7 +159,37 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 Text(_dateLabel(thread.lastMessageAt)),
               ],
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (unread > 0) ...[
+                  Semantics(
+                    label: '$unread ${strings.t(Str.messagesUnread)}',
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: ExcludeSemantics(
+                        child: Text(
+                          '$unread',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onPrimaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                const Icon(Icons.chevron_right),
+              ],
+            ),
             onTap: () => _openThread(thread),
           ),
         );

@@ -150,6 +150,7 @@ enum Str {
   messagesSend,
   messagesYou,
   messagesUnknownSender,
+  messagesUnread,
 }
 
 const Map<Str, String> frStrings = {
@@ -291,6 +292,7 @@ const Map<Str, String> frStrings = {
   Str.messagesSend: 'Envoyer',
   Str.messagesYou: 'Vous',
   Str.messagesUnknownSender: 'Participant',
+  Str.messagesUnread: 'non lus',
 };
 
 const Map<Str, String> arStrings = {
@@ -428,6 +430,7 @@ const Map<Str, String> arStrings = {
   Str.messagesSend: 'إرسال',
   Str.messagesYou: 'أنتم',
   Str.messagesUnknownSender: 'مشارك',
+  Str.messagesUnread: 'غير مقروءة',
 };
 
 /// Typed string table for the app, mirroring the web `messages/*.json`

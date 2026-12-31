@@ -115,6 +115,14 @@ abstract class MessagingRepository {
   /// first (RLS: participant threads only).
   Future<List<MessageThread>> listThreads(String schoolId);
 
+  /// Unread message counts of the signed-in user in [schoolId], keyed by
+  /// thread id (RPC `message_thread_unread`; missing means zero).
+  Future<Map<String, int>> unreadCounts(String schoolId);
+
+  /// Marks [threadId] as read up to now (RPC `mark_thread_read`; the server
+  /// sets the timestamp and rejects non-participants).
+  Future<void> markThreadRead(String threadId);
+
   /// Students the user can start a conversation about: their children for a
   /// parent, the students of their assigned classes for a teacher.
   Future<List<MessagingStudent>> listMessageableStudents({
@@ -193,6 +201,36 @@ class SupabaseMessagingRepository implements MessagingRepository {
           ),
         )
         .toList();
+  }
+
+  static int _intValue(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
+
+  @override
+  Future<Map<String, int>> unreadCounts(String schoolId) async {
+    final result = await _client.rpc(
+      'message_thread_unread',
+      params: {'p_school': schoolId},
+    );
+    final rows = (result as List? ?? const [])
+        .whereType<Map<String, dynamic>>();
+    final counts = <String, int>{};
+    for (final row in rows) {
+      final threadId = row['thread_id'] as String?;
+      if (threadId == null) continue;
+      final count = _intValue(row['unread_count']);
+      if (count > 0) counts[threadId] = count;
+    }
+    return counts;
+  }
+
+  @override
+  Future<void> markThreadRead(String threadId) async {
+    await _client.rpc('mark_thread_read', params: {'p_thread': threadId});
   }
 
   @override
