@@ -1,0 +1,351 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Parent/teacher messaging (lot 22): one thread per student, immutable
+/// messages, participants derived by RLS (parent of the student, teacher of
+/// one of the student's classes, direction/secretariat).
+///
+/// Every operation goes through the signed-in user's Supabase client: RLS
+/// restricts rows to the participant's threads/messages and only allows
+/// select/insert, so no server-side access is needed.
+const int messageSubjectMaxLength = 200;
+const int messageBodyMaxLength = 2000;
+
+/// A conversation thread about one student (`message_threads`).
+class MessageThread {
+  const MessageThread({
+    required this.id,
+    required this.studentId,
+    required this.studentName,
+    required this.subject,
+    required this.lastMessageAt,
+  });
+
+  final String id;
+  final String studentId;
+  final String studentName;
+  final String subject;
+  final String lastMessageAt;
+}
+
+/// One immutable message in a thread (`messages`).
+class MessageItem {
+  const MessageItem({
+    required this.id,
+    required this.senderId,
+    required this.body,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String? senderId;
+  final String body;
+  final String createdAt;
+}
+
+/// A student the signed-in user can start a conversation about.
+class MessagingStudent {
+  const MessagingStudent({
+    required this.id,
+    required this.firstName,
+    required this.lastName,
+  });
+
+  final String id;
+  final String firstName;
+  final String lastName;
+
+  String get fullName => '$lastName $firstName';
+}
+
+/// Display label of a sender in a thread, resolved server-side by the
+/// `message_thread_participants` RPC: role in the school + guardian full name
+/// when the sender is a parent.
+class SenderLabel {
+  const SenderLabel({required this.userId, this.role, this.fullName});
+
+  final String userId;
+  final String? role;
+  final String? fullName;
+}
+
+enum ThreadInputError {
+  missingStudent,
+  missingSubject,
+  subjectTooLong,
+  bodyTooLong,
+}
+
+enum MessageInputError { emptyBody, bodyTooLong }
+
+/// Pure form validation for starting a thread; `null` means valid.
+ThreadInputError? validateThreadInput({
+  required String? studentId,
+  required String subject,
+  String? body,
+}) {
+  if (studentId == null || studentId.trim().isEmpty) {
+    return ThreadInputError.missingStudent;
+  }
+  final trimmedSubject = subject.trim();
+  if (trimmedSubject.isEmpty) return ThreadInputError.missingSubject;
+  if (trimmedSubject.length > messageSubjectMaxLength) {
+    return ThreadInputError.subjectTooLong;
+  }
+  if ((body ?? '').trim().length > messageBodyMaxLength) {
+    return ThreadInputError.bodyTooLong;
+  }
+  return null;
+}
+
+/// Pure form validation for a reply; `null` means valid.
+MessageInputError? validateMessageInput(String body) {
+  final trimmed = body.trim();
+  if (trimmed.isEmpty) return MessageInputError.emptyBody;
+  if (trimmed.length > messageBodyMaxLength) {
+    return MessageInputError.bodyTooLong;
+  }
+  return null;
+}
+
+abstract class MessagingRepository {
+  /// Signed-in user id, used to tell own messages apart in a thread.
+  String? get currentUserId;
+
+  /// Threads visible to the signed-in user in [schoolId], newest activity
+  /// first (RLS: participant threads only).
+  Future<List<MessageThread>> listThreads(String schoolId);
+
+  /// Students the user can start a conversation about: their children for a
+  /// parent, the students of their assigned classes for a teacher.
+  Future<List<MessagingStudent>> listMessageableStudents({
+    required String schoolId,
+    required List<String> roles,
+  });
+
+  /// Messages of [threadId], oldest first (RLS: participants only).
+  Future<List<MessageItem>> listMessages(String threadId);
+
+  /// Sender labels of [threadId] (RPC `message_thread_participants`).
+  Future<Map<String, SenderLabel>> senderLabels(String threadId);
+
+  /// Opens a thread about [studentId] with an optional opening message.
+  Future<String> startThread({
+    required String schoolId,
+    required String studentId,
+    required String subject,
+    String? body,
+  });
+
+  /// Posts a reply in an existing thread.
+  Future<void> sendMessage({
+    required String schoolId,
+    required String threadId,
+    required String body,
+  });
+}
+
+class SupabaseMessagingRepository implements MessagingRepository {
+  SupabaseMessagingRepository(this._client);
+
+  final SupabaseClient _client;
+
+  @override
+  String? get currentUserId => _client.auth.currentSession?.user.id;
+
+  static Map<String, dynamic>? _first(Object? value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is List) {
+      if (value.isEmpty) return null;
+      final first = value.first;
+      return first is Map<String, dynamic> ? first : null;
+    }
+    return null;
+  }
+
+  static String _studentName(Object? row) {
+    final student = _first(row);
+    if (student == null) return '';
+    final last = (student['last_name'] as String?) ?? '';
+    final first = (student['first_name'] as String?) ?? '';
+    return '$last $first'.trim();
+  }
+
+  @override
+  Future<List<MessageThread>> listThreads(String schoolId) async {
+    final rows = await _client
+        .from('message_threads')
+        .select(
+          'id, student_id, subject, last_message_at, '
+          'students(first_name, last_name)',
+        )
+        .eq('school_id', schoolId)
+        .order('last_message_at', ascending: false)
+        .limit(50);
+
+    return rows
+        .map(
+          (row) => MessageThread(
+            id: (row['id'] as String?) ?? '',
+            studentId: (row['student_id'] as String?) ?? '',
+            studentName: _studentName(row['students']),
+            subject: (row['subject'] as String?) ?? '',
+            lastMessageAt: (row['last_message_at'] as String?) ?? '',
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<List<MessagingStudent>> listMessageableStudents({
+    required String schoolId,
+    required List<String> roles,
+  }) async {
+    final byId = <String, MessagingStudent>{};
+
+    void collect(List<Map<String, dynamic>> rows) {
+      for (final row in rows) {
+        final student = _first(row['students']);
+        if (student == null) continue;
+        final id = student['id'] as String?;
+        if (id == null) continue;
+        byId[id] = MessagingStudent(
+          id: id,
+          firstName: (student['first_name'] as String?) ?? '',
+          lastName: (student['last_name'] as String?) ?? '',
+        );
+      }
+    }
+
+    if (roles.contains('parent')) {
+      final rows = await _client
+          .from('student_guardians')
+          .select('students(id, first_name, last_name)')
+          .eq('school_id', schoolId);
+      collect(rows);
+    }
+
+    if (roles.contains('enseignant')) {
+      final userId = currentUserId;
+      if (userId != null) {
+        final assignments = await _client
+            .from('class_teachers')
+            .select('class_id')
+            .eq('school_id', schoolId)
+            .eq('teacher_user_id', userId);
+        final classIds = <String>[];
+        for (final row in assignments) {
+          final classId = row['class_id'] as String?;
+          if (classId != null) classIds.add(classId);
+        }
+        if (classIds.isNotEmpty) {
+          final rows = await _client
+              .from('enrollments')
+              .select('students(id, first_name, last_name)')
+              .eq('school_id', schoolId)
+              .inFilter('class_id', classIds);
+          collect(rows);
+        }
+      }
+    }
+
+    final students = byId.values.toList()
+      ..sort(
+        (a, b) => '${a.lastName}${a.firstName}'.compareTo(
+          '${b.lastName}${b.firstName}',
+        ),
+      );
+    return students;
+  }
+
+  @override
+  Future<List<MessageItem>> listMessages(String threadId) async {
+    final rows = await _client
+        .from('messages')
+        .select('id, sender_id, body, created_at')
+        .eq('thread_id', threadId)
+        .order('created_at', ascending: true)
+        .limit(200);
+
+    return rows
+        .map(
+          (row) => MessageItem(
+            id: (row['id'] as String?) ?? '',
+            senderId: row['sender_id'] as String?,
+            body: (row['body'] as String?) ?? '',
+            createdAt: (row['created_at'] as String?) ?? '',
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<Map<String, SenderLabel>> senderLabels(String threadId) async {
+    final result = await _client.rpc(
+      'message_thread_participants',
+      params: {'p_thread': threadId},
+    );
+    final rows = (result as List? ?? const [])
+        .whereType<Map<String, dynamic>>();
+    final labels = <String, SenderLabel>{};
+    for (final row in rows) {
+      final userId = row['user_id'] as String?;
+      if (userId == null) continue;
+      labels[userId] = SenderLabel(
+        userId: userId,
+        role: row['member_role'] as String?,
+        fullName: row['full_name'] as String?,
+      );
+    }
+    return labels;
+  }
+
+  @override
+  Future<String> startThread({
+    required String schoolId,
+    required String studentId,
+    required String subject,
+    String? body,
+  }) async {
+    final userId = currentUserId;
+    if (userId == null) throw StateError('not_signed_in');
+    final trimmedBody = (body ?? '').trim();
+
+    final inserted = await _client
+        .from('message_threads')
+        .insert({
+          'school_id': schoolId,
+          'student_id': studentId,
+          'subject': subject.trim(),
+          'created_by': userId,
+        })
+        .select('id')
+        .single();
+    final threadId = inserted['id'] as String;
+
+    if (trimmedBody.isNotEmpty) {
+      await _client.from('messages').insert({
+        'school_id': schoolId,
+        'thread_id': threadId,
+        'sender_id': userId,
+        'body': trimmedBody,
+      });
+    }
+    return threadId;
+  }
+
+  @override
+  Future<void> sendMessage({
+    required String schoolId,
+    required String threadId,
+    required String body,
+  }) async {
+    final userId = currentUserId;
+    if (userId == null) throw StateError('not_signed_in');
+    await _client.from('messages').insert({
+      'school_id': schoolId,
+      'thread_id': threadId,
+      'sender_id': userId,
+      'body': body.trim(),
+    });
+  }
+}

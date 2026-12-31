@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:crm_ecoles_mobile/data/auth_service.dart';
+import 'package:crm_ecoles_mobile/data/messaging_repository.dart';
 import 'package:crm_ecoles_mobile/data/notification_repository.dart';
 import 'package:crm_ecoles_mobile/data/school_repository.dart';
 import 'package:crm_ecoles_mobile/data/student_progress_repository.dart';
@@ -237,6 +238,170 @@ class FakeNotificationRepository implements NotificationRepository {
     items = [
       for (final item in items)
         item.isUnread ? item.copyWith(readAt: '2026-12-27T10:00:00Z') : item,
+    ];
+  }
+}
+
+MessageThread buildThread({
+  String id = 'thread-1',
+  String studentId = 'child-1',
+  String studentName = 'Benali Lina',
+  String subject = 'Suivi de lecture',
+  String lastMessageAt = '2026-12-27T09:00:00Z',
+}) {
+  return MessageThread(
+    id: id,
+    studentId: studentId,
+    studentName: studentName,
+    subject: subject,
+    lastMessageAt: lastMessageAt,
+  );
+}
+
+MessageItem buildMessage({
+  String id = 'm1',
+  String? senderId = 'parent-1',
+  String body = 'Bonjour',
+  String createdAt = '2026-12-27T09:00:00Z',
+}) {
+  return MessageItem(
+    id: id,
+    senderId: senderId,
+    body: body,
+    createdAt: createdAt,
+  );
+}
+
+MessagingStudent buildMessagingStudent({
+  String id = 'child-1',
+  String firstName = 'Lina',
+  String lastName = 'Benali',
+}) {
+  return MessagingStudent(id: id, firstName: firstName, lastName: lastName);
+}
+
+SenderLabel buildSenderLabel({
+  required String userId,
+  String? role,
+  String? fullName,
+}) {
+  return SenderLabel(userId: userId, role: role, fullName: fullName);
+}
+
+/// Fake messaging repository: state is kept in memory to simulate the
+/// server-side inserts; calls are traced for assertions.
+class FakeMessagingRepository implements MessagingRepository {
+  List<MessageThread> threads = [];
+  List<MessagingStudent> students = [];
+  Map<String, List<MessageItem>> messagesByThread = {};
+  Map<String, Map<String, SenderLabel>> labelsByThread = {};
+  Object? error;
+
+  @override
+  String? currentUserId = 'user-1';
+
+  int listThreadsCalls = 0;
+  final List<Map<String, String?>> startCalls = [];
+  final List<Map<String, String>> sendCalls = [];
+  int _nextId = 1;
+
+  @override
+  Future<List<MessageThread>> listThreads(String schoolId) async {
+    if (error != null) throw error!;
+    listThreadsCalls += 1;
+    return threads;
+  }
+
+  @override
+  Future<List<MessagingStudent>> listMessageableStudents({
+    required String schoolId,
+    required List<String> roles,
+  }) async {
+    if (error != null) throw error!;
+    return students;
+  }
+
+  @override
+  Future<List<MessageItem>> listMessages(String threadId) async {
+    if (error != null) throw error!;
+    return messagesByThread[threadId] ?? const [];
+  }
+
+  @override
+  Future<Map<String, SenderLabel>> senderLabels(String threadId) async {
+    if (error != null) throw error!;
+    return labelsByThread[threadId] ?? const {};
+  }
+
+  @override
+  Future<String> startThread({
+    required String schoolId,
+    required String studentId,
+    required String subject,
+    String? body,
+  }) async {
+    if (error != null) throw error!;
+    startCalls.add({
+      'schoolId': schoolId,
+      'studentId': studentId,
+      'subject': subject,
+      'body': body,
+    });
+    final id = 'thread-${_nextId++}';
+    var studentName = '';
+    for (final student in students) {
+      if (student.id == studentId) {
+        studentName = student.fullName;
+        break;
+      }
+    }
+    final trimmedBody = (body ?? '').trim();
+    final messages = <MessageItem>[];
+    if (trimmedBody.isNotEmpty) {
+      messages.add(
+        MessageItem(
+          id: 'message-${_nextId++}',
+          senderId: currentUserId,
+          body: trimmedBody,
+          createdAt: '2026-12-31T10:00:00Z',
+        ),
+      );
+    }
+    messagesByThread[id] = messages;
+    threads = [
+      MessageThread(
+        id: id,
+        studentId: studentId,
+        studentName: studentName,
+        subject: subject,
+        lastMessageAt: '2026-12-31T10:00:00Z',
+      ),
+      ...threads,
+    ];
+    return id;
+  }
+
+  @override
+  Future<void> sendMessage({
+    required String schoolId,
+    required String threadId,
+    required String body,
+  }) async {
+    if (error != null) throw error!;
+    sendCalls.add({
+      'schoolId': schoolId,
+      'threadId': threadId,
+      'body': body,
+    });
+    final messages = messagesByThread[threadId] ?? const <MessageItem>[];
+    messagesByThread[threadId] = [
+      ...messages,
+      MessageItem(
+        id: 'message-${_nextId++}',
+        senderId: currentUserId,
+        body: body,
+        createdAt: '2026-12-31T10:00:00Z',
+      ),
     ];
   }
 }

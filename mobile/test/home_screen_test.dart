@@ -82,6 +82,19 @@ void main() {
     expect(find.text('Ma scolarité'), findsOneWidget);
   });
 
+  testWidgets('shows the messaging card for parents and teachers only', (
+    tester,
+  ) async {
+    await pumpHome(tester, roles: const ['parent']);
+    expect(find.text('Messagerie'), findsOneWidget);
+
+    await pumpHome(tester, roles: const ['enseignant']);
+    expect(find.text('Messagerie'), findsOneWidget);
+
+    await pumpHome(tester, roles: const ['direction', 'secretariat']);
+    expect(find.text('Messagerie'), findsNothing);
+  });
+
   testWidgets('switch school and logout are wired', (tester) async {
     final service = FakeAuthService(
       session: const AppSession(userId: 'u1', email: 'a@b.ma'),

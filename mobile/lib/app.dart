@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'data/auth_service.dart';
+import 'data/messaging_repository.dart';
 import 'data/notification_repository.dart';
 import 'data/school_repository.dart';
 import 'data/student_progress_repository.dart';
@@ -13,6 +14,7 @@ import 'screens/config_missing_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/language_toggle_button.dart';
 import 'screens/login_screen.dart';
+import 'screens/messages_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/school_picker_screen.dart';
 import 'screens/student_progress_screen.dart';
@@ -43,6 +45,7 @@ class _CrmEcolesRootState extends State<CrmEcolesRoot> {
   StudentProgressRepository? _progress;
   TeacherRepository? _teacher;
   NotificationRepository? _notifications;
+  MessagingRepository? _messaging;
 
   @override
   void initState() {
@@ -54,6 +57,7 @@ class _CrmEcolesRootState extends State<CrmEcolesRoot> {
       _progress = SupabaseStudentProgressRepository(client);
       _teacher = SupabaseTeacherRepository(client);
       _notifications = SupabaseNotificationRepository(client);
+      _messaging = SupabaseMessagingRepository(client);
     }
   }
 
@@ -78,6 +82,8 @@ class _CrmEcolesRootState extends State<CrmEcolesRoot> {
           Provider<TeacherRepository>.value(value: _teacher!),
         if (_notifications != null)
           Provider<NotificationRepository>.value(value: _notifications!),
+        if (_messaging != null)
+          Provider<MessagingRepository>.value(value: _messaging!),
       ],
       child: Consumer<LanguageController>(
         builder: (context, language, _) {
@@ -248,6 +254,11 @@ class _SchoolGateState extends State<SchoolGate> {
                 MaterialPageRoute(
                   builder: (_) => const NotificationsScreen(),
                 ),
+              );
+            },
+            onOpenMessages: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MessagesScreen()),
               );
             },
           );

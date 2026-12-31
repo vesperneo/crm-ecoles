@@ -18,6 +18,7 @@ class HomeScreen extends StatelessWidget {
     this.onOpenSelf,
     this.onOpenTeacher,
     this.onOpenNotifications,
+    this.onOpenMessages,
   });
 
   final SchoolSummary school;
@@ -29,6 +30,7 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback? onOpenSelf;
   final VoidCallback? onOpenTeacher;
   final VoidCallback? onOpenNotifications;
+  final VoidCallback? onOpenMessages;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +47,15 @@ class HomeScreen extends StatelessWidget {
         icon: Icons.notifications_outlined,
         label: strings.t(Str.notificationsTitle),
         onTap: onOpenNotifications,
+      ));
+    }
+    // Messagerie (lot 22): parents and teachers talk with the school and each
+    // other about a student (RLS: participant threads only).
+    if (roles.contains('parent') || roles.contains('enseignant')) {
+      spaces.add(_SpaceCard(
+        icon: Icons.forum_outlined,
+        label: strings.t(Str.messagesTitle),
+        onTap: onOpenMessages,
       ));
     }
     if (roles.contains('enseignant')) {
