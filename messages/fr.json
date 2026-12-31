@@ -204,6 +204,7 @@
       "pointsRecorded": "Points enregistrés.",
       "threadStarted": "Conversation ouverte.",
       "messageSent": "Message envoyé.",
+      "threadRead": "Conversation marquée comme lue.",
       "gradeRecorded": "Note enregistrée.",
       "homeworkCreated": "Devoir créé.",
       "bulletinGenerated": "Bulletin généré.",
@@ -374,7 +375,8 @@
       "list": {
         "title": "Conversations",
         "empty": "Aucune conversation pour le moment.",
-        "open": "Ouvrir"
+        "open": "Ouvrir",
+        "unread": "non lues"
       },
       "thread": {
         "back": "← Toutes les conversations",

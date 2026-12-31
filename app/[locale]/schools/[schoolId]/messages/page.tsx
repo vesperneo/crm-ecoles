@@ -9,6 +9,7 @@ import fr from '@/messages/fr.json'
 import { ActionForm } from '../action-form'
 import { sendMessageAction, startThreadAction } from '../actions'
 import { SchoolShell } from '../school-shell'
+import { ThreadReadMarker } from './thread-read-marker'
 
 const messages = { fr, ar }
 
@@ -39,6 +40,11 @@ type MessageRow = {
   sender_id: string | null
   body: string
   created_at: string
+}
+
+type UnreadRow = {
+  thread_id: string
+  unread_count: number
 }
 
 function studentName(embedded: StudentEmbedded): string | null {
@@ -94,6 +100,19 @@ export default async function MessagesPage({
     .limit(50)
   if (threadError) throw threadError
   const threads = (threadData ?? []) as unknown as ThreadRow[]
+
+  const { data: unreadData, error: unreadError } = await supabase.rpc(
+    'message_thread_unread',
+    { p_school: schoolId },
+  )
+  if (unreadError) throw unreadError
+  const unreadByThread = new Map<string, number>()
+  for (const row of (unreadData ?? []) as UnreadRow[]) {
+    const count = Number(row.unread_count)
+    if (Number.isFinite(count) && count > 0) {
+      unreadByThread.set(row.thread_id, count)
+    }
+  }
 
   let activeThread: ThreadRow | null = null
   let threadMessages: MessageRow[] = []
@@ -154,6 +173,12 @@ export default async function MessagesPage({
 
         {activeThread ? (
           <section className={cardClass}>
+            <ThreadReadMarker
+              key={activeThread.id}
+              locale={locale}
+              schoolId={schoolId}
+              threadId={activeThread.id}
+            />
             <Link
               href={`/${locale}/schools/${schoolId}/messages`}
               className="text-sm font-medium text-primary"
@@ -310,29 +335,45 @@ export default async function MessagesPage({
                 </p>
               ) : (
                 <ul className="mt-3 divide-y divide-border">
-                  {threads.map((thread) => (
-                    <li
-                      key={thread.id}
-                      className="py-3 first:pt-0 last:pb-0"
-                    >
-                      <Link
-                        href={`/${locale}/schools/${schoolId}/messages?view=${thread.id}`}
-                        className="block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  {threads.map((thread) => {
+                    const unread = unreadByThread.get(thread.id) ?? 0
+                    return (
+                      <li
+                        key={thread.id}
+                        className="py-3 first:pt-0 last:pb-0"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="font-medium text-primary">
-                            {thread.subject}
+                        <Link
+                          href={`/${locale}/schools/${schoolId}/messages?view=${thread.id}`}
+                          className="block rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p
+                              className={
+                                unread > 0
+                                  ? 'font-semibold text-primary'
+                                  : 'font-medium text-primary'
+                              }
+                            >
+                              {thread.subject}
+                            </p>
+                            <span className="flex shrink-0 items-center gap-2">
+                              {unread > 0 ? (
+                                <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary-soft-foreground">
+                                  {unread} {t.messages.list.unread}
+                                </span>
+                              ) : null}
+                              <span className="text-xs text-muted-foreground">
+                                {formatDateTime(thread.last_message_at, locale)}
+                              </span>
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-sm text-muted-foreground">
+                            {studentName(thread.students) ?? '—'}
                           </p>
-                          <span className="text-xs text-muted-foreground">
-                            {formatDateTime(thread.last_message_at, locale)}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                          {studentName(thread.students) ?? '—'}
-                        </p>
-                      </Link>
-                    </li>
-                  ))}
+                        </Link>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
             </section>

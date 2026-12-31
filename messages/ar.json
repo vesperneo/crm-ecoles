@@ -204,6 +204,7 @@
       "pointsRecorded": "تم تسجيل النقط.",
       "threadStarted": "تم فتح المحادثة.",
       "messageSent": "تم إرسال الرسالة.",
+      "threadRead": "تم تعليم المحادثة كمقروءة.",
       "gradeRecorded": "تم تسجيل النقطة.",
       "homeworkCreated": "تم إنشاء الواجب.",
       "bulletinGenerated": "تم إنشاء كشف النقط.",
@@ -374,7 +375,8 @@
       "list": {
         "title": "المحادثات",
         "empty": "لا توجد محادثات حالياً.",
-        "open": "فتح"
+        "open": "فتح",
+        "unread": "غير مقروءة"
       },
       "thread": {
         "back": "← كل المحادثات",

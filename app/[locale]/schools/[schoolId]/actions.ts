@@ -1438,3 +1438,28 @@ export async function sendMessageAction(
     return errorState(error)
   }
 }
+
+export async function markThreadReadAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const threadId = formValue(formData, 'threadId')
+    if (!threadId) return { error: 'invalid' }
+
+    // RPC security definer : horodatage serveur et contrôle participant
+    // (thread_not_found pour un fil inconnu ou étranger à l'appelant).
+    const { error } = await ctx.supabase.rpc('mark_thread_read', {
+      p_thread: threadId,
+    })
+    if (error) throw error
+    revalidateSection(ctx, 'messages')
+    return { ok: 'threadRead' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
