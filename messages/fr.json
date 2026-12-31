@@ -180,6 +180,7 @@
       "member_not_found": "Membre introuvable.",
       "last_direction": "Le dernier compte direction ne peut pas être révoqué.",
       "notification_not_found": "Notification introuvable.",
+      "incident_not_found": "Incident introuvable pour cet élève.",
       "invalid_headers": "En-têtes CSV invalides. Colonnes attendues : last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "Fichier trop volumineux : 200 lignes et 1 Mo maximum.",
       "empty_file": "Fichier vide.",
@@ -197,6 +198,8 @@
       "leadConverted": "Demande convertie : le compte élève a été créé.",
       "attendanceRecorded": "Absences enregistrées.",
       "incidentRecorded": "Incident enregistré.",
+      "sanctionRecorded": "Sanction enregistrée.",
+      "pointsRecorded": "Points enregistrés.",
       "gradeRecorded": "Note enregistrée.",
       "homeworkCreated": "Devoir créé.",
       "bulletinGenerated": "Bulletin généré.",
@@ -397,6 +400,30 @@
         "faible": "Faible",
         "moyenne": "Moyenne",
         "grave": "Grave"
+      },
+      "sanctions": {
+        "formTitle": "Enregistrer une sanction",
+        "student": "Élève",
+        "date": "Date",
+        "kind": "Sanction",
+        "description": "Description",
+        "submit": "Enregistrer la sanction",
+        "pending": "Enregistrement…",
+        "recentTitle": "Sanctions récentes",
+        "empty": "Aucune sanction enregistrée."
+      },
+      "points": {
+        "formTitle": "Ajouter des points",
+        "student": "Élève",
+        "date": "Date",
+        "delta": "Points (+/-)",
+        "deltaHint": "Entre -20 et 20, différent de 0.",
+        "reason": "Motif",
+        "submit": "Enregistrer les points",
+        "pending": "Enregistrement…",
+        "summaryTitle": "Total par élève",
+        "recentTitle": "Dernières entrées",
+        "empty": "Aucun point enregistré."
       }
     },
     "grades": {

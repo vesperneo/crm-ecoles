@@ -22,7 +22,11 @@ import {
   recordAttendance,
   type AttendanceStatus,
 } from '@/lib/server/attendance'
-import { recordDisciplineIncident } from '@/lib/server/discipline'
+import {
+  recordDisciplineIncident,
+  recordPoints,
+  recordSanction,
+} from '@/lib/server/discipline'
 import { generateBulletin, validateBulletin } from '@/lib/server/bulletins'
 import { createHomework } from '@/lib/server/homework'
 import { recordGrade } from '@/lib/server/grades'
@@ -76,6 +80,7 @@ const KNOWN_ERRORS = new Set([
   'member_not_found',
   'last_direction',
   'notification_not_found',
+  'incident_not_found',
 ])
 
 const STAFF_ROLES = [
@@ -830,6 +835,56 @@ export async function recordDisciplineIncidentAction(
     })
     revalidateSection(ctx, 'discipline')
     return { ok: 'incidentRecorded' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function recordSanctionAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const studentId = formValue(formData, 'studentId')
+    if (!studentId) return { error: 'invalid' }
+
+    await recordSanction(ctx.userId, ctx.schoolId, {
+      studentId,
+      academicDate: formValue(formData, 'academicDate'),
+      kind: formValue(formData, 'kind'),
+      description: formValue(formData, 'description'),
+    })
+    revalidateSection(ctx, 'discipline')
+    return { ok: 'sanctionRecorded' }
+  } catch (error) {
+    return errorState(error)
+  }
+}
+
+export async function recordPointsAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const result = await getContext(formData)
+  if (!result.ok) return result.state
+  const { ctx } = result
+
+  try {
+    const studentId = formValue(formData, 'studentId')
+    if (!studentId) return { error: 'invalid' }
+
+    await recordPoints(ctx.userId, ctx.schoolId, {
+      studentId,
+      academicDate: formValue(formData, 'academicDate'),
+      delta: formValue(formData, 'delta'),
+      reason: formValue(formData, 'reason'),
+    })
+    revalidateSection(ctx, 'discipline')
+    return { ok: 'pointsRecorded' }
   } catch (error) {
     return errorState(error)
   }
