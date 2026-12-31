@@ -621,6 +621,14 @@
         "method": "Moyen",
         "paid": "Payé",
         "remaining": "Reste"
+      },
+      "export": {
+        "title": "Export comptable",
+        "hint": "Factures et reste dû en CSV (paiements annulés exclus du payé).",
+        "scope": "Périmètre",
+        "all": "Toutes les factures",
+        "outstanding": "Impayés uniquement",
+        "submit": "Exporter CSV"
       }
     },
     "payments": {

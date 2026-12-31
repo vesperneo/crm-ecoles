@@ -3,7 +3,12 @@ import { notFound, redirect } from 'next/navigation'
 import { formatMAD } from '@/lib/format'
 import { listMySchools, type Locale } from '@/lib/schools'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
-import { cardClass, inputClass, labelClass } from '@/lib/ui'
+import {
+  cardClass,
+  inputClass,
+  labelClass,
+  secondaryButtonClass,
+} from '@/lib/ui'
 import ar from '@/messages/ar.json'
 import fr from '@/messages/fr.json'
 import { ActionForm } from '../action-form'
@@ -137,13 +142,53 @@ export default async function InvoicesPage({
   return (
     <SchoolShell locale={locale} schoolId={schoolId} active="invoices">
       <div className="space-y-6">
-        <header>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">
-            {t.invoices.title}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t.invoices.subtitle}
-          </p>
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+              {t.invoices.title}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t.invoices.subtitle}
+            </p>
+          </div>
+          {canWriteAccounting ? (
+            <form
+              method="get"
+              action={`/api/schools/${schoolId}/accounting/invoices/export`}
+              className="rounded-xl border border-border bg-card p-4 shadow-sm"
+            >
+              <p className="text-sm font-semibold text-foreground">
+                {t.invoices.export.title}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {t.invoices.export.hint}
+              </p>
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                <div className="w-48 space-y-1">
+                  <label
+                    htmlFor="invoices-export-scope"
+                    className={labelClass}
+                  >
+                    {t.invoices.export.scope}
+                  </label>
+                  <select
+                    id="invoices-export-scope"
+                    name="only"
+                    defaultValue="all"
+                    className={inputClass}
+                  >
+                    <option value="all">{t.invoices.export.all}</option>
+                    <option value="outstanding">
+                      {t.invoices.export.outstanding}
+                    </option>
+                  </select>
+                </div>
+                <button type="submit" className={secondaryButtonClass}>
+                  {t.invoices.export.submit}
+                </button>
+              </div>
+            </form>
+          ) : null}
         </header>
 
         {detail ? (
