@@ -648,7 +648,14 @@
       "voidReason": "السبب",
       "voidedBadge": "ملغى",
       "voidedOn": "أُلغي في",
-      "receiptLink": "الإيصال"
+      "receiptLink": "الإيصال",
+      "export": {
+        "title": "التصدير المحاسبي",
+        "hint": "سجل المدفوعات بصيغة CSV (الفترة اختيارية).",
+        "from": "من",
+        "to": "إلى",
+        "submit": "تصدير CSV"
+      }
     },
     "receipt": {
       "title": "الإيصال",

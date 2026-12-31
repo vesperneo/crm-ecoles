@@ -648,7 +648,14 @@
       "voidReason": "Motif",
       "voidedBadge": "Annulé",
       "voidedOn": "Annulé le",
-      "receiptLink": "Reçu"
+      "receiptLink": "Reçu",
+      "export": {
+        "title": "Export comptable",
+        "hint": "Journal des paiements en CSV (période facultative).",
+        "from": "Du",
+        "to": "Au",
+        "submit": "Exporter CSV"
+      }
     },
     "receipt": {
       "title": "Reçu",

@@ -3,7 +3,12 @@ import { notFound, redirect } from 'next/navigation'
 import { formatMAD } from '@/lib/format'
 import { listMySchools, type Locale } from '@/lib/schools'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
-import { cardClass, inputClass, labelClass } from '@/lib/ui'
+import {
+  cardClass,
+  inputClass,
+  labelClass,
+  secondaryButtonClass,
+} from '@/lib/ui'
 import ar from '@/messages/ar.json'
 import fr from '@/messages/fr.json'
 import { ActionForm } from '../action-form'
@@ -226,13 +231,56 @@ export default async function PaymentsPage({
   return (
     <SchoolShell locale={locale} schoolId={schoolId} active="payments">
       <div className="space-y-6">
-        <header>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">
-            {t.payments.title}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t.payments.subtitle}
-          </p>
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+              {t.payments.title}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t.payments.subtitle}
+            </p>
+          </div>
+          {canWriteAccounting ? (
+            <form
+              method="get"
+              action={`/api/schools/${schoolId}/accounting/export`}
+              className="rounded-xl border border-border bg-card p-4 shadow-sm"
+            >
+              <p className="text-sm font-semibold text-foreground">
+                {t.payments.export.title}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {t.payments.export.hint}
+              </p>
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                <div className="w-40 space-y-1">
+                  <label htmlFor="accounting-export-from" className={labelClass}>
+                    {t.payments.export.from}
+                  </label>
+                  <input
+                    id="accounting-export-from"
+                    name="from"
+                    type="date"
+                    className={inputClass}
+                  />
+                </div>
+                <div className="w-40 space-y-1">
+                  <label htmlFor="accounting-export-to" className={labelClass}>
+                    {t.payments.export.to}
+                  </label>
+                  <input
+                    id="accounting-export-to"
+                    name="to"
+                    type="date"
+                    className={inputClass}
+                  />
+                </div>
+                <button type="submit" className={secondaryButtonClass}>
+                  {t.payments.export.submit}
+                </button>
+              </div>
+            </form>
+          ) : null}
         </header>
 
         {canWriteAccounting ? (
