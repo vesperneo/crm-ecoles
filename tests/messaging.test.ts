@@ -420,3 +420,49 @@ test("une école ne voit pas les fils ni les messages d'une autre", async () => 
   expect(messagesError).toBeNull()
   expect(messages ?? []).toEqual([])
 })
+
+test('libellés des expéditeurs : nom du parent, rôle du personnel, rien pour un intrus', async () => {
+  const { id } = await startThread(parentA.id, A, {
+    studentId: studentA1,
+    subject: 'Libellés',
+    body: 'Bonjour',
+  })
+  await sendMessage(teacherA.id, A, { threadId: id, body: 'Réponse' })
+  await sendMessage(dirA.id, A, { threadId: id, body: 'Direction' })
+
+  const { data, error } = await parentA.client.rpc(
+    'message_thread_participants',
+    { p_thread: id },
+  )
+  expect(error).toBeNull()
+  const rows = (data ?? []) as {
+    user_id: string
+    member_role: string | null
+    full_name: string | null
+  }[]
+  const byUser = new Map(rows.map((row) => [row.user_id, row]))
+  expect(byUser.get(parentA.id)).toEqual({
+    user_id: parentA.id,
+    member_role: 'parent',
+    full_name: 'Nadia ParentA',
+  })
+  expect(byUser.get(teacherA.id)).toEqual({
+    user_id: teacherA.id,
+    member_role: 'enseignant',
+    full_name: null,
+  })
+  expect(byUser.get(dirA.id)).toEqual({
+    user_id: dirA.id,
+    member_role: 'direction',
+    full_name: null,
+  })
+
+  for (const outsider of [parentOther, teacherA2, dirB]) {
+    const { data: denied, error: deniedError } = await outsider.client.rpc(
+      'message_thread_participants',
+      { p_thread: id },
+    )
+    expect(deniedError).toBeNull()
+    expect(denied ?? []).toEqual([])
+  }
+})
