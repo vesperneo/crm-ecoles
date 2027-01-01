@@ -1,6 +1,9 @@
 import { notFound, redirect } from 'next/navigation'
 import { listMySchools, type Locale } from '@/lib/schools'
-import { listMyNotifications } from '@/lib/server/notifications'
+import {
+  listMyNotifications,
+  notificationThreadId,
+} from '@/lib/server/notifications'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { cardClass, inputClass, labelClass } from '@/lib/ui'
 import ar from '@/messages/ar.json'
@@ -10,6 +13,7 @@ import {
   broadcastNotificationAction,
   markAllNotificationsReadAction,
   markNotificationReadAction,
+  openNotificationThreadAction,
 } from '../actions'
 import { SchoolShell } from '../school-shell'
 
@@ -102,29 +106,75 @@ export default async function NotificationsPage({
               </p>
             ) : (
               <ul className="mt-3 divide-y divide-border">
-                {notifications.map((notification) => (
-                  <li
+                {notifications.map((notification) => {
+                  const threadId = notificationThreadId(notification)
+                  const titleClass =
+                    notification.readAt === null
+                      ? 'font-semibold text-foreground'
+                      : 'font-medium text-foreground'
+                  const threadTitleClass =
+                    notification.readAt === null
+                      ? 'font-semibold text-primary'
+                      : 'font-medium text-primary'
+                  return (
+                    <li
                     key={notification.id}
                     className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
                   >
                     <div className="min-w-0">
-                      <p
-                        className={
-                          notification.readAt === null
-                            ? 'font-semibold text-foreground'
-                            : 'font-medium text-foreground'
-                        }
-                      >
-                        {notification.title}
-                      </p>
-                      {notification.body ? (
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                          {notification.body}
-                        </p>
-                      ) : null}
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {notification.createdAt.slice(0, 10)}
-                      </p>
+                      {threadId ? (
+                        <form action={openNotificationThreadAction}>
+                          <input type="hidden" name="locale" value={locale} />
+                          <input
+                            type="hidden"
+                            name="schoolId"
+                            value={schoolId}
+                          />
+                          <input
+                            type="hidden"
+                            name="notificationId"
+                            value={notification.id}
+                          />
+                          <input
+                            type="hidden"
+                            name="threadId"
+                            value={threadId}
+                          />
+                          <button
+                            type="submit"
+                            className="group block w-full rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                          >
+                            <span
+                              className={`block ${threadTitleClass} group-hover:underline`}
+                            >
+                              {notification.title}
+                            </span>
+                            {notification.body ? (
+                              <span className="mt-0.5 block text-sm text-muted-foreground">
+                                {notification.body}
+                              </span>
+                            ) : null}
+                            <span className="mt-1 block text-xs text-muted-foreground">
+                              {notification.createdAt.slice(0, 10)} ·{' '}
+                              <span className="font-medium text-primary">
+                                {t.notifications.inbox.openThread}
+                              </span>
+                            </span>
+                          </button>
+                        </form>
+                      ) : (
+                        <>
+                          <p className={titleClass}>{notification.title}</p>
+                          {notification.body ? (
+                            <p className="mt-0.5 text-sm text-muted-foreground">
+                              {notification.body}
+                            </p>
+                          ) : null}
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {notification.createdAt.slice(0, 10)}
+                          </p>
+                        </>
+                      )}
                     </div>
                     {notification.readAt === null ? (
                       <div className="flex shrink-0 items-center gap-2">
@@ -154,8 +204,9 @@ export default async function NotificationsPage({
                         </div>
                       </div>
                     ) : null}
-                  </li>
-                ))}
+                    </li>
+                  )
+                })}
               </ul>
             )}
           </section>

@@ -758,7 +758,8 @@
       "markAllReadPending": "…",
       "inbox": {
         "title": "Boîte de réception",
-        "empty": "Aucune notification."
+        "empty": "Aucune notification.",
+        "openThread": "Ouvrir la conversation"
       },
       "broadcast": {
         "title": "Diffuser une annonce",

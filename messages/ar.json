@@ -758,7 +758,8 @@
       "markAllReadPending": "…",
       "inbox": {
         "title": "صندوق الوارد",
-        "empty": "لا توجد إشعارات."
+        "empty": "لا توجد إشعارات.",
+        "openThread": "فتح المحادثة"
       },
       "broadcast": {
         "title": "بث إعلان",
