@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Parent/teacher messaging (lot 22): one thread per student, immutable
@@ -9,6 +11,90 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// select/insert, so no server-side access is needed.
 const int messageSubjectMaxLength = 200;
 const int messageBodyMaxLength = 2000;
+
+/// Attachments (lot 26): private bucket, 3 files max, 5 MB each, PDF/PNG/
+/// JPEG/WEBP only.
+const int messageAttachmentMaxCount = 3;
+const int messageAttachmentMaxSize = 5000000;
+const String messageAttachmentBucket = 'message-attachments';
+const Map<String, String> messageAttachmentMimeByExtension = {
+  'pdf': 'application/pdf',
+  'png': 'image/png',
+  'jpg': 'image/jpeg',
+  'jpeg': 'image/jpeg',
+  'webp': 'image/webp',
+};
+
+/// A file picked locally, ready to be uploaded with a message.
+class AttachmentUpload {
+  const AttachmentUpload({
+    required this.fileName,
+    required this.mimeType,
+    required this.bytes,
+  });
+
+  final String fileName;
+  final String mimeType;
+  final Uint8List bytes;
+}
+
+/// A stored attachment of a message, with a short-lived signed URL when it
+/// could be minted for the signed-in participant.
+class MessageAttachment {
+  const MessageAttachment({
+    required this.id,
+    required this.messageId,
+    required this.fileName,
+    required this.mimeType,
+    required this.sizeBytes,
+    this.url,
+  });
+
+  final String id;
+  final String messageId;
+  final String fileName;
+  final String mimeType;
+  final int sizeBytes;
+  final String? url;
+}
+
+enum AttachmentInputError { tooMany, emptyFile, invalidType, tooLarge }
+
+/// Keeps only the base name, drops control characters and bounds the length.
+String sanitizeAttachmentName(String value) {
+  final base = value.split(RegExp(r'[\\/]')).last;
+  final cleaned = base.replaceAll(RegExp(r'[\u0000-\u001f\u007f]'), '').trim();
+  if (cleaned.isEmpty || cleaned == '.' || cleaned == '..') return '';
+  return cleaned.length > 200 ? cleaned.substring(0, 200) : cleaned;
+}
+
+/// Pure validation of the files selected for a message; `null` means valid.
+AttachmentInputError? validateAttachmentUploads(
+  List<AttachmentUpload> attachments,
+) {
+  if (attachments.length > messageAttachmentMaxCount) {
+    return AttachmentInputError.tooMany;
+  }
+  for (final attachment in attachments) {
+    if (sanitizeAttachmentName(attachment.fileName).isEmpty ||
+        attachment.bytes.isEmpty) {
+      return AttachmentInputError.emptyFile;
+    }
+    if (!messageAttachmentMimeByExtension.containsValue(attachment.mimeType)) {
+      return AttachmentInputError.invalidType;
+    }
+    if (attachment.bytes.length > messageAttachmentMaxSize) {
+      return AttachmentInputError.tooLarge;
+    }
+  }
+  return null;
+}
+
+String formatAttachmentSize(int bytes) {
+  if (bytes >= 1000000) return '${(bytes / 1000000).toStringAsFixed(1)} Mo';
+  if (bytes >= 1000) return '${(bytes / 1000).round()} Ko';
+  return '$bytes o';
+}
 
 /// A conversation thread about one student (`message_threads`).
 class MessageThread {
@@ -138,6 +224,10 @@ abstract class MessagingRepository {
   /// Messages of [threadId], oldest first (RLS: participants only).
   Future<List<MessageItem>> listMessages(String threadId);
 
+  /// Attachments of [threadId]'s messages (RLS: participants only) with
+  /// short-lived signed URLs.
+  Future<List<MessageAttachment>> listAttachments(String threadId);
+
   /// Sender labels of [threadId] (RPC `message_thread_participants`).
   Future<Map<String, SenderLabel>> senderLabels(String threadId);
 
@@ -149,11 +239,13 @@ abstract class MessagingRepository {
     String? body,
   });
 
-  /// Posts a reply in an existing thread.
+  /// Posts a reply in an existing thread, optionally with attachments
+  /// (uploaded to the private bucket then recorded in `message_attachments`).
   Future<void> sendMessage({
     required String schoolId,
     required String threadId,
     required String body,
+    List<AttachmentUpload> attachments,
   });
 }
 
@@ -343,6 +435,44 @@ class SupabaseMessagingRepository implements MessagingRepository {
   }
 
   @override
+  Future<List<MessageAttachment>> listAttachments(String threadId) async {
+    if (threadId.trim().isEmpty) return const [];
+    final rows = await _client
+        .from('message_attachments')
+        .select(
+          'id, message_id, file_name, mime_type, size_bytes, storage_path',
+        )
+        .eq('thread_id', threadId)
+        .order('created_at', ascending: true);
+
+    final attachments = <MessageAttachment>[];
+    for (final row in rows) {
+      final path = row['storage_path'] as String?;
+      String? url;
+      if (path != null && path.isNotEmpty) {
+        try {
+          url = await _client.storage
+              .from(messageAttachmentBucket)
+              .createSignedUrl(path, 600);
+        } catch (_) {
+          // A missing link keeps the metadata visible without opening it.
+        }
+      }
+      attachments.add(
+        MessageAttachment(
+          id: (row['id'] as String?) ?? '',
+          messageId: (row['message_id'] as String?) ?? '',
+          fileName: (row['file_name'] as String?) ?? '',
+          mimeType: (row['mime_type'] as String?) ?? '',
+          sizeBytes: _intValue(row['size_bytes']),
+          url: url,
+        ),
+      );
+    }
+    return attachments;
+  }
+
+  @override
   Future<Map<String, SenderLabel>> senderLabels(String threadId) async {
     final result = await _client.rpc(
       'message_thread_participants',
@@ -402,14 +532,51 @@ class SupabaseMessagingRepository implements MessagingRepository {
     required String schoolId,
     required String threadId,
     required String body,
+    List<AttachmentUpload> attachments = const [],
   }) async {
     final userId = currentUserId;
     if (userId == null) throw StateError('not_signed_in');
-    await _client.from('messages').insert({
-      'school_id': schoolId,
-      'thread_id': threadId,
-      'sender_id': userId,
-      'body': body.trim(),
-    });
+    final validation = validateAttachmentUploads(attachments);
+    if (validation != null) {
+      throw ArgumentError(validation.name);
+    }
+
+    final inserted = await _client
+        .from('messages')
+        .insert({
+          'school_id': schoolId,
+          'thread_id': threadId,
+          'sender_id': userId,
+          'body': body.trim(),
+        })
+        .select('id')
+        .single();
+    final messageId = inserted['id'] as String;
+
+    for (var index = 0; index < attachments.length; index += 1) {
+      final attachment = attachments[index];
+      final fileName = sanitizeAttachmentName(attachment.fileName);
+      final path = '$schoolId/$threadId/${messageId}_$index';
+      await _client.storage
+          .from(messageAttachmentBucket)
+          .uploadBinary(
+            path,
+            attachment.bytes,
+            fileOptions: FileOptions(
+              contentType: attachment.mimeType,
+              upsert: false,
+            ),
+          );
+      await _client.from('message_attachments').insert({
+        'school_id': schoolId,
+        'thread_id': threadId,
+        'message_id': messageId,
+        'file_name': fileName,
+        'mime_type': attachment.mimeType,
+        'size_bytes': attachment.bytes.length,
+        'storage_path': path,
+        'created_by': userId,
+      });
+    }
   }
 }

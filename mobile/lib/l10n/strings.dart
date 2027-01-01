@@ -153,6 +153,12 @@ enum Str {
   messagesUnknownSender,
   messagesUnread,
   messagesThreadUnavailable,
+  messagesAttach,
+  messagesAttachmentTooMany,
+  messagesAttachmentTooLarge,
+  messagesAttachmentInvalid,
+  messagesAttachmentOpenFailed,
+  messagesAttachmentRemove,
 }
 
 const Map<Str, String> frStrings = {
@@ -297,6 +303,12 @@ const Map<Str, String> frStrings = {
   Str.messagesUnknownSender: 'Participant',
   Str.messagesUnread: 'non lus',
   Str.messagesThreadUnavailable: 'Conversation introuvable.',
+  Str.messagesAttach: 'Joindre',
+  Str.messagesAttachmentTooMany: '3 pièces jointes au maximum.',
+  Str.messagesAttachmentTooLarge: 'Pièce jointe trop volumineuse (5 Mo max).',
+  Str.messagesAttachmentInvalid: 'Format non pris en charge (PDF, PNG, JPEG, WEBP).',
+  Str.messagesAttachmentOpenFailed: "Impossible d'ouvrir la pièce jointe.",
+  Str.messagesAttachmentRemove: 'Retirer la pièce jointe',
 };
 
 const Map<Str, String> arStrings = {
@@ -437,6 +449,12 @@ const Map<Str, String> arStrings = {
   Str.messagesUnknownSender: 'مشارك',
   Str.messagesUnread: 'غير مقروءة',
   Str.messagesThreadUnavailable: 'المحادثة غير متوفرة.',
+  Str.messagesAttach: 'إرفاق',
+  Str.messagesAttachmentTooMany: '3 مرفقات كحد أقصى.',
+  Str.messagesAttachmentTooLarge: 'المرفق كبير جداً (5 ميغا بايت كحد أقصى).',
+  Str.messagesAttachmentInvalid: 'صيغة غير مدعومة (PDF أو PNG أو JPEG أو WEBP).',
+  Str.messagesAttachmentOpenFailed: 'تعذر فتح المرفق.',
+  Str.messagesAttachmentRemove: 'إزالة المرفق',
 };
 
 /// Typed string table for the app, mirroring the web `messages/*.json`

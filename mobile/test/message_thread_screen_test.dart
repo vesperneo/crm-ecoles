@@ -10,8 +10,10 @@ import 'fakes.dart';
 
 Future<void> pumpThread(
   WidgetTester tester,
-  FakeMessagingRepository repository,
-) async {
+  FakeMessagingRepository repository, {
+  AttachmentPicker? pickAttachments,
+  AttachmentOpener? openAttachmentUrl,
+}) async {
   final language = LanguageController();
   final selection = SchoolSelectionController()
     ..select(buildSchool(roles: const ['parent']));
@@ -28,7 +30,11 @@ Future<void> pumpThread(
       child: MaterialApp(
         home: Directionality(
           textDirection: TextDirection.ltr,
-          child: MessageThreadScreen(thread: buildThread(id: 't1')),
+          child: MessageThreadScreen(
+            thread: buildThread(id: 't1'),
+            pickAttachments: pickAttachments,
+            openAttachmentUrl: openAttachmentUrl,
+          ),
         ),
       ),
     ),
@@ -175,5 +181,216 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Aucun message dans cette conversation.'), findsOneWidget);
+  });
+
+  testWidgets('shows attachments under their message and opens the signed URL', (
+    tester,
+  ) async {
+    final repository = FakeMessagingRepository()
+      ..messagesByThread = {
+        't1': [buildMessage(id: 'm1', senderId: 'teacher-1', body: 'Carnet')],
+      }
+      ..attachmentsByThread = {
+        't1': [
+          buildAttachment(
+            id: 'a1',
+            messageId: 'm1',
+            fileName: 'carnet.pdf',
+            sizeBytes: 120000,
+            url: 'https://example.test/signed/carnet.pdf',
+          ),
+          buildAttachment(
+            id: 'a2',
+            messageId: 'other-message',
+            fileName: 'autre.png',
+          ),
+        ],
+      };
+    final opened = <String>[];
+
+    await pumpThread(
+      tester,
+      repository,
+      openAttachmentUrl: (url) async {
+        opened.add(url.toString());
+        return true;
+      },
+    );
+
+    expect(find.text('carnet.pdf (120 Ko)'), findsOneWidget);
+    expect(find.textContaining('autre.png'), findsNothing);
+    expect(repository.listAttachmentsCalls, 1);
+
+    await tester.tap(find.text('carnet.pdf (120 Ko)'));
+    await tester.pumpAndSettle();
+    expect(opened, ['https://example.test/signed/carnet.pdf']);
+  });
+
+  testWidgets('failed opening or missing URL shows a snackbar', (tester) async {
+    final repository = FakeMessagingRepository()
+      ..messagesByThread = {
+        't1': [buildMessage(id: 'm1', senderId: 'teacher-1', body: 'Carnet')],
+      }
+      ..attachmentsByThread = {
+        't1': [
+          buildAttachment(id: 'a1', messageId: 'm1', fileName: 'carnet.pdf'),
+        ],
+      };
+
+    await pumpThread(
+      tester,
+      repository,
+      openAttachmentUrl: (url) async => false,
+    );
+
+    await tester.tap(find.text('carnet.pdf (120 Ko)'));
+    await tester.pumpAndSettle();
+    expect(find.text("Impossible d'ouvrir la pièce jointe."), findsOneWidget);
+  });
+
+  testWidgets('attaches a picked file, shows the chip, sends it and renders it', (
+    tester,
+  ) async {
+    final repository = FakeMessagingRepository()
+      ..messagesByThread = {
+        't1': [buildMessage(id: 'm1', senderId: 'teacher-1', body: 'Bonjour')],
+      };
+
+    await pumpThread(
+      tester,
+      repository,
+      pickAttachments: () async => [
+        buildAttachmentUpload(fileName: 'photo.png', sizeBytes: 4),
+      ],
+    );
+
+    await tester.tap(find.byTooltip('Joindre'));
+    await tester.pumpAndSettle();
+    // Pending chip appears in the composer.
+    expect(find.text('photo.png (4 o)'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Voici la photo');
+    await tester.tap(find.text('Envoyer'));
+    await tester.pumpAndSettle();
+
+    expect(repository.sentAttachments, hasLength(1));
+    expect(repository.sentAttachments.first, hasLength(1));
+    expect(repository.sentAttachments.first.first.fileName, 'photo.png');
+    expect(repository.sentAttachments.first.first.mimeType, 'image/png');
+    expect(find.text('photo.png (4 o)'), findsOneWidget);
+    // The pending chip was cleared.
+    expect(find.byType(InputChip), findsNothing);
+    // Reloaded attachments are reflected.
+    expect(repository.listAttachmentsCalls, 2);
+  });
+
+  testWidgets('rejects unsupported or excessive picked files without sending', (
+    tester,
+  ) async {
+    final repository = FakeMessagingRepository();
+    var picked = [buildAttachmentUpload(fileName: 'notes.txt', mimeType: 'text/plain')];
+
+    await pumpThread(tester, repository, pickAttachments: () async => picked);
+
+    await tester.tap(find.byTooltip('Joindre'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Format non pris en charge (PDF, PNG, JPEG, WEBP).'),
+      findsOneWidget,
+    );
+    expect(find.byType(InputChip), findsNothing);
+
+    // Too many files (4 > 3).
+    picked = [
+      for (var i = 0; i < 4; i += 1)
+        buildAttachmentUpload(fileName: 'photo$i.png'),
+    ];
+    await tester.tap(find.byTooltip('Joindre'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 pièces jointes au maximum.'), findsOneWidget);
+    expect(find.byType(InputChip), findsNothing);
+
+    // Oversized file (> 5 MB).
+    picked = [
+      buildAttachmentUpload(fileName: 'grand.png', sizeBytes: 5000001),
+    ];
+    await tester.tap(find.byTooltip('Joindre'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Pièce jointe trop volumineuse (5 Mo max).'),
+      findsOneWidget,
+    );
+    expect(find.byType(InputChip), findsNothing);
+  });
+
+  testWidgets('a pending attachment can be removed before sending', (
+    tester,
+  ) async {
+    final repository = FakeMessagingRepository();
+    await pumpThread(
+      tester,
+      repository,
+      pickAttachments: () async => [buildAttachmentUpload()],
+    );
+
+    await tester.tap(find.byTooltip('Joindre'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InputChip), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.byType(InputChip), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'Sans pièce');
+    await tester.tap(find.text('Envoyer'));
+    await tester.pumpAndSettle();
+    expect(repository.sentAttachments, [
+      <AttachmentUpload>[],
+    ]);
+  });
+
+  group('attachment validation helpers', () {
+    test('sanitizes names and validates count, type, emptiness and size', () {
+      expect(sanitizeAttachmentName('..\\..\\dossier\\Bulletin.pdf'), 'Bulletin.pdf');
+      expect(sanitizeAttachmentName('  photo.png  '), 'photo.png');
+      expect(sanitizeAttachmentName('../../'), '');
+      expect(formatAttachmentSize(512), '512 o');
+      expect(formatAttachmentSize(120000), '120 Ko');
+      expect(formatAttachmentSize(2500000), '2.5 Mo');
+
+      expect(validateAttachmentUploads(const []), isNull);
+      expect(
+        validateAttachmentUploads([buildAttachmentUpload(fileName: 'a.pdf', mimeType: 'application/pdf')]),
+        isNull,
+      );
+      expect(
+        validateAttachmentUploads([
+          for (var i = 0; i < 4; i += 1) buildAttachmentUpload(),
+        ]),
+        AttachmentInputError.tooMany,
+      );
+      expect(
+        validateAttachmentUploads([
+          buildAttachmentUpload(fileName: 'x.html', mimeType: 'text/html'),
+        ]),
+        AttachmentInputError.invalidType,
+      );
+      expect(
+        validateAttachmentUploads([
+          buildAttachmentUpload(fileName: '   ', mimeType: 'image/png'),
+        ]),
+        AttachmentInputError.emptyFile,
+      );
+      expect(
+        validateAttachmentUploads([buildAttachmentUpload(sizeBytes: 0)]),
+        AttachmentInputError.emptyFile,
+      );
+      expect(
+        validateAttachmentUploads([
+          buildAttachmentUpload(sizeBytes: messageAttachmentMaxSize + 1),
+        ]),
+        AttachmentInputError.tooLarge,
+      );
+    });
   });
 }

@@ -1,5 +1,9 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/messaging_repository.dart';
 import '../l10n/strings.dart';
@@ -7,14 +11,56 @@ import '../state/language_controller.dart';
 import '../state/school_selection_controller.dart';
 import 'language_toggle_button.dart';
 
+/// Picks files to attach to the reply; `null` when the user cancels.
+typedef AttachmentPicker = Future<List<AttachmentUpload>?> Function();
+
+/// Opens a signed attachment URL; resolves to true on success.
+typedef AttachmentOpener = Future<bool> Function(Uri url);
+
+Future<List<AttachmentUpload>?> _pickAttachmentsFromDevice() async {
+  final files = await FilePicker.pickFiles(
+    type: FileType.custom,
+    allowedExtensions: messageAttachmentMimeByExtension.keys.toList(),
+  );
+  if (files.isEmpty) return null;
+  final uploads = <AttachmentUpload>[];
+  for (final file in files) {
+    final extension = (file.extension ?? '').toLowerCase();
+    final mime = messageAttachmentMimeByExtension[extension] ?? '';
+    final length = await file.length();
+    // Oversized files are not read into memory; a placeholder length lets
+    // validateAttachmentUploads report the too-large error.
+    final bytes = length != null && length > messageAttachmentMaxSize
+        ? Uint8List(messageAttachmentMaxSize + 1)
+        : await file.readAsBytes();
+    uploads.add(
+      AttachmentUpload(fileName: file.name, mimeType: mime, bytes: bytes),
+    );
+  }
+  return uploads;
+}
+
+Future<bool> _openExternalUrl(Uri url) =>
+    launchUrl(url, mode: LaunchMode.externalApplication);
+
 /// A conversation thread (lot 22): messages oldest first, own messages on the
 /// end side, sender labels resolved by the `message_thread_participants` RPC,
 /// and a reply composer. Messages are immutable; sending posts a new row and
-/// reloads through RLS.
+/// reloads through RLS. Lot 26: messages carry PDF/image attachments (up to
+/// 3, 5 MB each) shown as chips opening a short-lived signed URL.
 class MessageThreadScreen extends StatefulWidget {
-  const MessageThreadScreen({super.key, required this.thread});
+  const MessageThreadScreen({
+    super.key,
+    required this.thread,
+    this.pickAttachments,
+    this.openAttachmentUrl,
+  });
 
   final MessageThread thread;
+
+  /// Test seams for the platform file picker / URL launcher.
+  final AttachmentPicker? pickAttachments;
+  final AttachmentOpener? openAttachmentUrl;
 
   @override
   State<MessageThreadScreen> createState() => _MessageThreadScreenState();
@@ -24,9 +70,12 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
   final _replyController = TextEditingController();
 
   List<MessageItem>? _messages;
+  List<MessageAttachment> _attachments = const [];
+  List<AttachmentUpload> _pending = const [];
   Map<String, SenderLabel> _labels = const {};
   bool _failed = false;
   bool _sending = false;
+  bool _picking = false;
   String? _error;
 
   MessagingRepository get _repository => context.read<MessagingRepository>();
@@ -59,14 +108,91 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
       } catch (_) {
         // Labels are cosmetic: the messages stay readable without them.
       }
+      List<MessageAttachment> attachments = const [];
+      try {
+        attachments = await _repository.listAttachments(widget.thread.id);
+      } catch (_) {
+        // Attachments are secondary: messages stay readable without them.
+      }
       await _markRead();
       if (!mounted) return;
       setState(() {
         _messages = messages;
         _labels = labels;
+        _attachments = attachments;
       });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  String? _attachmentError(AttachmentInputError validation, Strings strings) {
+    switch (validation) {
+      case AttachmentInputError.tooMany:
+        return strings.t(Str.messagesAttachmentTooMany);
+      case AttachmentInputError.tooLarge:
+        return strings.t(Str.messagesAttachmentTooLarge);
+      case AttachmentInputError.emptyFile:
+      case AttachmentInputError.invalidType:
+        return strings.t(Str.messagesAttachmentInvalid);
+    }
+  }
+
+  Future<void> _attach() async {
+    if (_picking || _sending) return;
+    final strings = context.read<LanguageController>().strings;
+    setState(() {
+      _picking = true;
+      _error = null;
+    });
+    try {
+      final picked = await (widget.pickAttachments ?? _pickAttachmentsFromDevice)();
+      if (!mounted) return;
+      if (picked == null || picked.isEmpty) return;
+      final merged = [..._pending, ...picked];
+      final validation = validateAttachmentUploads(merged);
+      setState(() {
+        if (validation != null) {
+          _error = _attachmentError(validation, strings);
+        } else {
+          _pending = merged;
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = strings.t(Str.messagesAttachmentInvalid));
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  void _removePending(int index) {
+    if (_sending) return;
+    setState(() {
+      _pending = [..._pending]..removeAt(index);
+    });
+  }
+
+  Future<void> _openAttachment(MessageAttachment attachment) async {
+    final strings = context.read<LanguageController>().strings;
+    final url = attachment.url;
+    var opened = false;
+    if (url != null && url.isNotEmpty) {
+      try {
+        opened = await (widget.openAttachmentUrl ?? _openExternalUrl)(
+          Uri.parse(url),
+        );
+      } catch (_) {
+        opened = false;
+      }
+    }
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(strings.t(Str.messagesAttachmentOpenFailed)),
+        ),
+      );
     }
   }
 
@@ -114,6 +240,7 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
     }
 
     final body = _replyController.text.trim();
+    final pending = List<AttachmentUpload>.of(_pending);
     setState(() {
       _error = null;
       _sending = true;
@@ -123,12 +250,26 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
         schoolId: _schoolId,
         threadId: widget.thread.id,
         body: body,
+        attachments: pending,
       );
       if (!mounted) return;
       _replyController.clear();
       final messages = await _repository.listMessages(widget.thread.id);
+      List<MessageAttachment> attachments = const [];
+      try {
+        attachments = await _repository.listAttachments(widget.thread.id);
+      } catch (_) {
+        // Keep the previous list if attachments cannot be reloaded.
+        attachments = _attachments;
+      }
       await _markRead();
-      if (mounted) setState(() => _messages = messages);
+      if (mounted) {
+        setState(() {
+          _messages = messages;
+          _attachments = attachments;
+          _pending = const [];
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _error = strings.t(Str.errorGeneric));
     } finally {
@@ -215,6 +356,10 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
             label: _labelFor(message, strings),
             own: message.senderId != null && message.senderId == currentUserId,
             dateLabel: _dateTimeLabel(message.createdAt),
+            attachments: _attachments
+                .where((attachment) => attachment.messageId == message.id)
+                .toList(),
+            onOpenAttachment: _openAttachment,
           ),
       ],
     );
@@ -234,9 +379,39 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (_pending.isNotEmpty) ...[
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (var index = 0; index < _pending.length; index += 1)
+                    InputChip(
+                      avatar: const Icon(Icons.attach_file, size: 16),
+                      label: Text(
+                        '${sanitizeAttachmentName(_pending[index].fileName)} '
+                        '(${formatAttachmentSize(_pending[index].bytes.length)})',
+                      ),
+                      deleteIcon: const Icon(Icons.close, size: 18),
+                      onDeleted: _sending
+                          ? null
+                          : () => _removePending(index),
+                      deleteButtonTooltipMessage: strings.t(
+                        Str.messagesAttachmentRemove,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
+                IconButton(
+                  onPressed: _sending || _picking ? null : _attach,
+                  tooltip: strings.t(Str.messagesAttach),
+                  icon: const Icon(Icons.attach_file),
+                ),
+                const SizedBox(width: 4),
                 Expanded(
                   child: TextField(
                     controller: _replyController,
@@ -277,12 +452,16 @@ class _MessageBubble extends StatelessWidget {
     required this.label,
     required this.own,
     required this.dateLabel,
+    required this.attachments,
+    required this.onOpenAttachment,
   });
 
   final String body;
   final String label;
   final bool own;
   final String dateLabel;
+  final List<MessageAttachment> attachments;
+  final ValueChanged<MessageAttachment> onOpenAttachment;
 
   @override
   Widget build(BuildContext context) {
@@ -338,6 +517,63 @@ class _MessageBubble extends StatelessWidget {
                 color: own ? colors.onPrimaryContainer : colors.onSurface,
               ),
             ),
+            if (attachments.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final attachment in attachments)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => onOpenAttachment(attachment),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: own
+                              ? colors.onPrimaryContainer.withValues(
+                                  alpha: 0.10,
+                                )
+                              : colors.surface,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: own
+                                ? colors.onPrimaryContainer.withValues(
+                                    alpha: 0.30,
+                                  )
+                                : colors.outlineVariant,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.attach_file,
+                              size: 14,
+                              color: own
+                                  ? colors.onPrimaryContainer
+                                  : colors.onSurface,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${attachment.fileName} '
+                              '(${formatAttachmentSize(attachment.sizeBytes)})',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: own
+                                    ? colors.onPrimaryContainer
+                                    : colors.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

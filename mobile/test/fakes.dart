@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:crm_ecoles_mobile/data/auth_service.dart';
 import 'package:crm_ecoles_mobile/data/messaging_repository.dart';
@@ -290,12 +291,43 @@ SenderLabel buildSenderLabel({
   return SenderLabel(userId: userId, role: role, fullName: fullName);
 }
 
+MessageAttachment buildAttachment({
+  String id = 'a1',
+  String messageId = 'm1',
+  String fileName = 'carnet.pdf',
+  String mimeType = 'application/pdf',
+  int sizeBytes = 120000,
+  String? url = 'https://example.test/signed/carnet.pdf',
+}) {
+  return MessageAttachment(
+    id: id,
+    messageId: messageId,
+    fileName: fileName,
+    mimeType: mimeType,
+    sizeBytes: sizeBytes,
+    url: url,
+  );
+}
+
+AttachmentUpload buildAttachmentUpload({
+  String fileName = 'photo.png',
+  String mimeType = 'image/png',
+  int sizeBytes = 4,
+}) {
+  return AttachmentUpload(
+    fileName: fileName,
+    mimeType: mimeType,
+    bytes: Uint8List.fromList(List<int>.filled(sizeBytes, 1)),
+  );
+}
+
 /// Fake messaging repository: state is kept in memory to simulate the
 /// server-side inserts; calls are traced for assertions.
 class FakeMessagingRepository implements MessagingRepository {
   List<MessageThread> threads = [];
   List<MessagingStudent> students = [];
   Map<String, List<MessageItem>> messagesByThread = {};
+  Map<String, List<MessageAttachment>> attachmentsByThread = {};
   Map<String, Map<String, SenderLabel>> labelsByThread = {};
   Map<String, int> unreadByThread = {};
   Object? error;
@@ -306,10 +338,12 @@ class FakeMessagingRepository implements MessagingRepository {
   String? currentUserId = 'user-1';
 
   int listThreadsCalls = 0;
+  int listAttachmentsCalls = 0;
   final List<String> getThreadCalls = [];
   final List<String> markReadCalls = [];
   final List<Map<String, String?>> startCalls = [];
   final List<Map<String, String>> sendCalls = [];
+  final List<List<AttachmentUpload>> sentAttachments = [];
   int _nextId = 1;
 
   @override
@@ -357,6 +391,13 @@ class FakeMessagingRepository implements MessagingRepository {
   Future<List<MessageItem>> listMessages(String threadId) async {
     if (error != null) throw error!;
     return messagesByThread[threadId] ?? const [];
+  }
+
+  @override
+  Future<List<MessageAttachment>> listAttachments(String threadId) async {
+    if (error != null) throw error!;
+    listAttachmentsCalls += 1;
+    return attachmentsByThread[threadId] ?? const [];
   }
 
   @override
@@ -418,6 +459,7 @@ class FakeMessagingRepository implements MessagingRepository {
     required String schoolId,
     required String threadId,
     required String body,
+    List<AttachmentUpload> attachments = const [],
   }) async {
     if (error != null) throw error!;
     sendCalls.add({
@@ -425,16 +467,35 @@ class FakeMessagingRepository implements MessagingRepository {
       'threadId': threadId,
       'body': body,
     });
+    sentAttachments.add(List.of(attachments));
+    final messageId = 'message-${_nextId++}';
     final messages = messagesByThread[threadId] ?? const <MessageItem>[];
     messagesByThread[threadId] = [
       ...messages,
       MessageItem(
-        id: 'message-${_nextId++}',
+        id: messageId,
         senderId: currentUserId,
         body: body,
         createdAt: '2026-12-31T10:00:00Z',
       ),
     ];
+    if (attachments.isNotEmpty) {
+      final stored = attachments.asMap().entries.map((entry) {
+        final upload = entry.value;
+        return MessageAttachment(
+          id: 'attachment-$messageId-${entry.key}',
+          messageId: messageId,
+          fileName: upload.fileName,
+          mimeType: upload.mimeType,
+          sizeBytes: upload.bytes.length,
+          url: 'https://example.test/signed/${entry.key}',
+        );
+      }).toList();
+      attachmentsByThread[threadId] = [
+        ...(attachmentsByThread[threadId] ?? const []),
+        ...stored,
+      ];
+    }
   }
 }
 
