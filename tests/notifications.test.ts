@@ -7,6 +7,8 @@ import {
   listMyNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  notificationThreadId,
+  type NotificationRow,
 } from '../lib/server/notifications'
 import { recordPayment } from '../lib/server/payments'
 import { addGuardian, createStudent } from '../lib/server/students'
@@ -311,4 +313,53 @@ test('paiement enregistré : notification direction, encaisseur exclu', async ()
   expect(secRows.some((row) => row.type === 'payment_recorded')).toBe(false)
   const ensRows = await listMyNotifications(ensA.id, A)
   expect(ensRows.some((row) => row.type === 'payment_recorded')).toBe(false)
+})
+
+// --- Lot 25 : lien notification → conversation ---
+
+test('notificationThreadId : fil porté par une notification message_received valide seulement', () => {
+  const thread = crypto.randomUUID()
+  const base: NotificationRow = {
+    id: 'n1',
+    type: 'message_received',
+    title: 'Nouveau message — A B',
+    body: 'Objet : extrait',
+    payload: { thread_id: thread, message_id: crypto.randomUUID() },
+    readAt: null,
+    createdAt: '2026-12-31T10:00:00Z',
+  }
+
+  expect(notificationThreadId(base)).toBe(thread)
+  // Tolère les espaces autour de l'identifiant.
+  expect(
+    notificationThreadId({
+      ...base,
+      payload: { thread_id: `  ${thread}  ` },
+    }),
+  ).toBe(thread)
+  // Sans fil, valeur non-UUID, type inattendu ou type différent : aucun lien.
+  expect(notificationThreadId({ ...base, payload: {} })).toBeNull()
+  expect(
+    notificationThreadId({ ...base, payload: { thread_id: 'abc' } }),
+  ).toBeNull()
+  expect(
+    notificationThreadId({ ...base, payload: { thread_id: 42 } }),
+  ).toBeNull()
+  expect(
+    notificationThreadId({ ...base, payload: { thread_id: null } }),
+  ).toBeNull()
+  expect(
+    notificationThreadId(
+      { ...base, payload: { thread_id: `${thread};drop` } },
+    ),
+  ).toBeNull()
+  expect(
+    notificationThreadId({ ...base, type: 'announcement' }),
+  ).toBeNull()
+  expect(
+    notificationThreadId({
+      ...base,
+      payload: null as unknown as Record<string, unknown>,
+    }),
+  ).toBeNull()
 })

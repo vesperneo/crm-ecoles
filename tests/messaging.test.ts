@@ -1,6 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { beforeAll, expect, test } from 'vitest'
-import { sendMessage, startThread } from '../lib/server/messaging'
+import {
+  canReadThread,
+  sendMessage,
+  startThread,
+} from '../lib/server/messaging'
 import { addGuardian, createStudent } from '../lib/server/students'
 import { addMember, admin, createSchool, createUser } from './helpers'
 
@@ -751,4 +755,21 @@ test('fil sans message initial : aucune notification avant le premier message ; 
   expect(rows[0].body?.length).toBeLessThanOrEqual(200)
   expect(rows[0].body?.endsWith('…')).toBe(true)
   expect(await messageNotificationsFor(dirA.id, A, id)).toEqual([])
+})
+
+test('canReadThread : lien de notification limité aux participants (RLS), ids invalides sans requête', async () => {
+  // Participants du fil du parent A : parent, enseignant affecté, secrétariat, direction.
+  for (const viewer of [parentA, teacherA, secA, dirA]) {
+    expect(await canReadThread(viewer.client, A, threadId)).toBe(true)
+  }
+  // Non-participants : autre parent, enseignant d'une autre classe, direction d'une autre école.
+  for (const outsider of [parentOther, teacherA2, dirB]) {
+    expect(await canReadThread(outsider.client, A, threadId)).toBe(false)
+  }
+  // Mauvaise école, fil inexistant, id malformé ou vide.
+  expect(await canReadThread(dirA.client, B, threadId)).toBe(false)
+  expect(await canReadThread(dirA.client, A, crypto.randomUUID())).toBe(false)
+  expect(await canReadThread(dirA.client, A, 'not-a-uuid')).toBe(false)
+  expect(await canReadThread(dirA.client, A, '')).toBe(false)
+  expect(await canReadThread(dirA.client, A, '   ')).toBe(false)
 })

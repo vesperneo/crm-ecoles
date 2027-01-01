@@ -27,7 +27,11 @@ import {
   recordPoints,
   recordSanction,
 } from '@/lib/server/discipline'
-import { sendMessage, startThread } from '@/lib/server/messaging'
+import {
+  canReadThread,
+  sendMessage,
+  startThread,
+} from '@/lib/server/messaging'
 import { generateBulletin, validateBulletin } from '@/lib/server/bulletins'
 import { createHomework } from '@/lib/server/homework'
 import { recordGrade } from '@/lib/server/grades'
@@ -1390,6 +1394,45 @@ export async function markAllNotificationsReadAction(
   } catch (error) {
     return errorState(error)
   }
+}
+
+/**
+ * Opens the conversation behind a `message_received` notification (lot 25):
+ * marks the notification read (best-effort) and redirects to the messages
+ * page with the thread selected (`?view=`). The thread must be readable by
+ * the caller through RLS (participant only); otherwise — unknown, malformed
+ * or no longer accessible thread — the user is sent back to the notification
+ * list, notification left as is.
+ */
+export async function openNotificationThreadAction(
+  formData: FormData,
+): Promise<void> {
+  const result = await getContext(formData)
+  if (!result.ok) return
+  const { ctx } = result
+  const notificationId = formValue(formData, 'notificationId')
+  const threadId = formValue(formData, 'threadId').trim()
+
+  let readable = false
+  try {
+    readable = await canReadThread(ctx.supabase, ctx.schoolId, threadId)
+  } catch {
+    readable = false
+  }
+
+  if (readable) {
+    if (notificationId) {
+      try {
+        await markNotificationRead(ctx.userId, ctx.schoolId, notificationId)
+      } catch {
+        // Best-effort receipt: a stale notification never blocks the link.
+      }
+    }
+    revalidateSection(ctx, 'notifications')
+    redirect(`/${ctx.locale}/schools/${ctx.schoolId}/messages?view=${threadId}`)
+  }
+
+  redirect(`/${ctx.locale}/schools/${ctx.schoolId}/notifications`)
 }
 
 export async function startThreadAction(

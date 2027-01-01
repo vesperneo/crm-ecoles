@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { isUuid } from '../ids'
 import { assertStudentInSchool, getAdmin } from './admin'
 import { insertNotifications } from './notifications'
 
@@ -254,6 +255,30 @@ export async function sendMessage(
   })
 
   return { id: data.id as string }
+}
+
+/**
+ * True when [threadId] is readable in [schoolId] through the caller's own
+ * session client (RLS: thread participants only). Lot 25: gates the
+ * notification → conversation link so a stale notification of a thread the
+ * user can no longer see falls back to the notification list. Invalid ids
+ * return false without querying.
+ */
+export async function canReadThread(
+  supabase: SupabaseClient,
+  schoolId: string,
+  threadId: string,
+): Promise<boolean> {
+  const id = (threadId ?? '').trim()
+  if (!isUuid(id)) return false
+  const { data, error } = await supabase
+    .from('message_threads')
+    .select('id')
+    .eq('school_id', schoolId)
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw error
+  return data !== null
 }
 
 type ClassTeacherRow = {

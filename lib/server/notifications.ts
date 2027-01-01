@@ -1,3 +1,4 @@
+import { isUuid } from '../ids'
 import type { Role } from '../roles'
 import { assertActiveSchoolStaff, getAdmin } from './admin'
 import { pushToUsers } from './push'
@@ -133,6 +134,21 @@ export async function broadcastNotification(
   if (insertError) throw insertError
 
   return { sent: userIds.length }
+}
+
+/**
+ * Thread id carried by a `message_received` notification (lot 22d payload:
+ * `{ thread_id, message_id, student_id }`), or null for every other type,
+ * missing/invalid payload value. Lot 25: drives the "open conversation" link.
+ */
+export function notificationThreadId(
+  notification: Pick<NotificationRow, 'type' | 'payload'>,
+): string | null {
+  if (notification.type !== 'message_received') return null
+  const raw = notification.payload?.thread_id
+  if (typeof raw !== 'string') return null
+  const id = raw.trim()
+  return isUuid(id) ? id : null
 }
 
 /** The caller's own notifications in the school, newest first. */
