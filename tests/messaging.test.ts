@@ -4,6 +4,7 @@ import {
   ATTACHMENT_BUCKET,
   ATTACHMENT_MAX_SIZE,
   canReadThread,
+  isImageAttachment,
   listThreadAttachmentLinks,
   messageNotificationBody,
   sanitizeAttachmentFileName,
@@ -1080,6 +1081,26 @@ test('RLS pièces jointes : insertion directe participant oui, usurpation et int
       contentType: 'image/png',
     })
   expect(storageWrongSchool).not.toBeNull()
+})
+
+// --- Lot 28 : lecture inline des images ---
+
+test('isImageAttachment : seules les images autorisées sont prévisualisables', () => {
+  for (const mime of ['image/png', 'image/jpeg', 'image/webp']) {
+    expect(isImageAttachment(mime)).toBe(true)
+  }
+  expect(isImageAttachment(' IMAGE/PNG ')).toBe(true)
+  for (const mime of [
+    'application/pdf',
+    'image/gif',
+    'image/svg+xml',
+    'text/html',
+    '',
+    null,
+    undefined,
+  ]) {
+    expect(isImageAttachment(mime)).toBe(false)
+  }
 })
 
 // --- Lot 27 : notification de message avec pièces jointes ---

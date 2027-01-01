@@ -17,7 +17,25 @@ export const ATTACHMENT_MIME_TYPES = [
   'image/jpeg',
   'image/webp',
 ] as const
+/** Image MIME types eligible for an inline thumbnail (lot 28). */
+export const ATTACHMENT_IMAGE_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+] as const
 export const ATTACHMENT_SIGNED_URL_TTL_SECONDS = 600
+
+/**
+ * True when [mimeType] is an allowed image that can be previewed inline
+ * instead of only offered as a download link. Case-insensitive, tolerates
+ * surrounding whitespace; PDFs and unknown values return false.
+ */
+export function isImageAttachment(
+  mimeType: string | null | undefined,
+): boolean {
+  const mime = (mimeType ?? '').trim().toLowerCase()
+  return (ATTACHMENT_IMAGE_MIME_TYPES as readonly string[]).includes(mime)
+}
 
 export type AttachmentInput = {
   fileName: string
