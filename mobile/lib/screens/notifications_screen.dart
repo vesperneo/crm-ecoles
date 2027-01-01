@@ -1,15 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../data/messaging_repository.dart';
 import '../data/notification_repository.dart';
 import '../l10n/strings.dart';
 import '../state/language_controller.dart';
 import '../state/school_selection_controller.dart';
 import 'language_toggle_button.dart';
+import 'message_thread_screen.dart';
 
 /// The user's own notifications (lot 14): announcements, validated
 /// bulletins, recorded payments. Read through RLS (`notifications_select_own`);
-/// tapping an unread item marks it as read. Push (FCM) arrives in lot 15.
+/// tapping an unread item marks it as read. Lot 25: a `message_received`
+/// notification carrying a thread id also opens that conversation.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -55,6 +58,50 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
+  }
+
+  /// Tap behaviour (lot 25): a `message_received` notification carrying a
+  /// thread id is marked read (best-effort) and opens its conversation; other
+  /// notifications keep the mark-as-read-only behaviour. A thread hidden by
+  /// RLS (or deleted) shows a notice and reloads the list.
+  Future<void> _open(NotificationItem item) async {
+    final threadId = item.threadId;
+    if (threadId == null) {
+      await _markRead(item);
+      return;
+    }
+
+    if (item.isUnread) {
+      try {
+        await _repository.markRead(_schoolId, item.id);
+      } catch (_) {
+        // Best-effort receipt: the conversation still opens.
+      }
+    }
+    if (!mounted) return;
+
+    MessageThread? thread;
+    try {
+      thread = await context.read<MessagingRepository>().getThread(threadId);
+    } catch (_) {
+      thread = null;
+    }
+    if (!mounted) return;
+
+    final resolved = thread;
+    if (resolved == null) {
+      final strings = context.read<LanguageController>().strings;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(strings.t(Str.messagesThreadUnavailable))),
+      );
+      _load();
+      return;
+    }
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => MessageThreadScreen(thread: resolved)),
+    );
+    if (mounted) _load();
   }
 
   Future<void> _markAllRead() async {
@@ -180,23 +227,35 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
               ],
             ),
-            trailing: item.isUnread
-                ? Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      strings.t(Str.notificationsUnread),
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
+            trailing: item.isUnread || item.threadId != null
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (item.isUnread)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            strings.t(Str.notificationsUnread),
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                        ),
+                      if (item.threadId != null) ...[
+                        if (item.isUnread) const SizedBox(width: 4),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ],
                   )
                 : null,
-            onTap: () => _markRead(item),
+            onTap: () => _open(item),
           ),
       ],
     );

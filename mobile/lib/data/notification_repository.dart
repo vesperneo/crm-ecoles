@@ -8,6 +8,7 @@ class NotificationItem {
     required this.type,
     required this.title,
     this.body,
+    this.payload = const {},
     required this.readAt,
     required this.createdAt,
   });
@@ -16,10 +17,25 @@ class NotificationItem {
   final String type;
   final String title;
   final String? body;
+
+  /// Trigger-specific data (`{ thread_id, message_id, student_id }` for
+  /// `message_received`, `{ bulletin_id, ... }` for `bulletin_validated`…).
+  final Map<String, dynamic> payload;
   final String? readAt;
   final String createdAt;
 
   bool get isUnread => readAt == null;
+
+  /// Thread id carried by a `message_received` notification (lot 22d payload),
+  /// or null for every other type and when the payload has no usable value.
+  /// Lot 25: drives the tap → conversation navigation.
+  String? get threadId {
+    if (type != 'message_received') return null;
+    final value = payload['thread_id'];
+    if (value is! String) return null;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
 
   NotificationItem copyWith({String? readAt}) {
     return NotificationItem(
@@ -27,6 +43,7 @@ class NotificationItem {
       type: type,
       title: title,
       body: body,
+      payload: payload,
       readAt: readAt ?? this.readAt,
       createdAt: createdAt,
     );
@@ -58,6 +75,10 @@ class SupabaseNotificationRepository implements NotificationRepository {
 
   static String _now() => DateTime.now().toUtc().toIso8601String();
 
+  static Map<String, dynamic> _payload(Object? value) {
+    return value is Map<String, dynamic> ? value : const {};
+  }
+
   @override
   Future<List<NotificationItem>> listNotifications(String schoolId) async {
     final userId = _userId;
@@ -65,7 +86,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
 
     final rows = await _client
         .from('notifications')
-        .select('id, type, title, body, read_at, created_at')
+        .select('id, type, title, body, payload, read_at, created_at')
         .eq('school_id', schoolId)
         .eq('user_id', userId)
         .order('created_at', ascending: false)
@@ -78,6 +99,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
             type: (row['type'] as String?) ?? '',
             title: (row['title'] as String?) ?? '',
             body: row['body'] as String?,
+            payload: _payload(row['payload']),
             readAt: row['read_at'] as String?,
             createdAt: (row['created_at'] as String?) ?? '',
           ),

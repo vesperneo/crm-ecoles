@@ -115,6 +115,11 @@ abstract class MessagingRepository {
   /// first (RLS: participant threads only).
   Future<List<MessageThread>> listThreads(String schoolId);
 
+  /// One thread by id, or null when it does not exist or the signed-in user
+  /// is not a participant (RLS hides it). Lot 25: target of a message
+  /// notification tap.
+  Future<MessageThread?> getThread(String threadId);
+
   /// Unread message counts of the signed-in user in [schoolId], keyed by
   /// thread id (RPC `message_thread_unread`; missing means zero).
   Future<Map<String, int>> unreadCounts(String schoolId);
@@ -201,6 +206,27 @@ class SupabaseMessagingRepository implements MessagingRepository {
           ),
         )
         .toList();
+  }
+
+  @override
+  Future<MessageThread?> getThread(String threadId) async {
+    if (threadId.trim().isEmpty) return null;
+    final row = await _client
+        .from('message_threads')
+        .select(
+          'id, student_id, subject, last_message_at, '
+          'students(first_name, last_name)',
+        )
+        .eq('id', threadId)
+        .maybeSingle();
+    if (row == null) return null;
+    return MessageThread(
+      id: (row['id'] as String?) ?? '',
+      studentId: (row['student_id'] as String?) ?? '',
+      studentName: _studentName(row['students']),
+      subject: (row['subject'] as String?) ?? '',
+      lastMessageAt: (row['last_message_at'] as String?) ?? '',
+    );
   }
 
   static int _intValue(Object? value) {

@@ -190,6 +190,7 @@ NotificationItem buildNotification({
   String type = 'announcement',
   String title = 'Réunion pédagogique',
   String? body,
+  Map<String, dynamic> payload = const {},
   String? readAt,
   String createdAt = '2026-12-27T09:00:00Z',
 }) {
@@ -198,6 +199,7 @@ NotificationItem buildNotification({
     type: type,
     title: title,
     body: body,
+    payload: payload,
     readAt: readAt,
     createdAt: createdAt,
   );
@@ -304,6 +306,7 @@ class FakeMessagingRepository implements MessagingRepository {
   String? currentUserId = 'user-1';
 
   int listThreadsCalls = 0;
+  final List<String> getThreadCalls = [];
   final List<String> markReadCalls = [];
   final List<Map<String, String?>> startCalls = [];
   final List<Map<String, String>> sendCalls = [];
@@ -314,6 +317,16 @@ class FakeMessagingRepository implements MessagingRepository {
     if (error != null) throw error!;
     listThreadsCalls += 1;
     return threads;
+  }
+
+  @override
+  Future<MessageThread?> getThread(String threadId) async {
+    if (error != null) throw error!;
+    getThreadCalls.add(threadId);
+    for (final thread in threads) {
+      if (thread.id == threadId) return thread;
+    }
+    return null;
   }
 
   @override
