@@ -60,10 +60,7 @@ export type SendMessageInput = {
  */
 export function sanitizeAttachmentFileName(value: string): string {
   const base = (value ?? '').split(/[\\/]/).pop() ?? ''
-  const cleaned = base
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f]/g, '')
-    .trim()
+  const cleaned = base.replace(/[\u0000-\u001f\u007f]/g, '').trim()
   if (!cleaned || cleaned === '.' || cleaned === '..') return ''
   return cleaned.slice(0, ATTACHMENT_FILE_NAME_MAX)
 }

@@ -183,6 +183,9 @@
       "notification_not_found": "الإشعار غير موجود.",
       "incident_not_found": "الواقعة غير موجودة لهذا التلميذ.",
       "thread_not_found": "المحادثة غير موجودة.",
+      "invalid_attachment": "مرفق غير صالح: PDF أو PNG أو JPEG أو WEBP فقط، ويجب ألا يكون فارغًا.",
+      "attachment_too_large": "المرفق كبير جدًا: 5 ميغا بايت كحد أقصى لكل ملف.",
+      "too_many_attachments": "3 مرفقات كحد أقصى لكل رسالة.",
       "invalid_headers": "عناوين CSV غير صالحة. الأعمدة المطلوبة: last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "الملف كبير جدًا: 200 سطر كحد أقصى و 1 ميغا بايت.",
       "empty_file": "الملف فارغ.",
@@ -387,6 +390,11 @@
         "pending": "جارٍ الإرسال…",
         "you": "أنتم",
         "unknownSender": "مستخدم محذوف"
+      },
+      "attachments": {
+        "label": "المرفقات (اختياري)",
+        "hint": "3 ملفات كحد أقصى، 5 ميغا بايت لكل ملف: PDF أو PNG أو JPEG أو WEBP. ترافق المرفقات رسالة نصية.",
+        "open": "فتح المرفق"
       }
     },
     "attendance": {

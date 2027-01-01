@@ -2,6 +2,10 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { pickEmbedded, type Locale } from '@/lib/schools'
 import { getUserEmails } from '@/lib/server/admin'
+import {
+  listThreadAttachmentLinks,
+  type AttachmentLink,
+} from '@/lib/server/messaging'
 import { createSupabaseServerClient } from '@/lib/server/ssr'
 import { cardClass, inputClass, labelClass } from '@/lib/ui'
 import ar from '@/messages/ar.json'
@@ -50,6 +54,42 @@ type UnreadRow = {
 function studentName(embedded: StudentEmbedded): string | null {
   const student = pickEmbedded(embedded)
   return student ? `${student.last_name} ${student.first_name}` : null
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} Mo`
+  if (bytes >= 1000) return `${Math.round(bytes / 1000)} Ko`
+  return `${bytes} o`
+}
+
+function AttachmentField({
+  id,
+  label,
+  hint,
+}: {
+  id: string
+  label: string
+  hint: string
+}) {
+  return (
+    <div className="space-y-2">
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+      <input
+        id={id}
+        name="attachments"
+        type="file"
+        multiple
+        accept="application/pdf,image/png,image/jpeg,image/webp"
+        aria-describedby={`${id}-hint`}
+        className="block w-full cursor-pointer rounded-lg border border-control bg-card px-3 py-2 text-sm text-foreground file:me-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      />
+      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+        {hint}
+      </p>
+    </div>
+  )
 }
 
 function formatDateTime(value: string, locale: Locale): string {
@@ -117,6 +157,7 @@ export default async function MessagesPage({
   let activeThread: ThreadRow | null = null
   let threadMessages: MessageRow[] = []
   const senderLabels = new Map<string, string>()
+  const attachmentsByMessage = new Map<string, AttachmentLink[]>()
 
   if (viewId) {
     const { data: threadRow, error: threadRowError } = await supabase
@@ -140,6 +181,18 @@ export default async function MessagesPage({
       .limit(200)
     if (messageError) throw messageError
     threadMessages = (messageData ?? []) as unknown as MessageRow[]
+
+    // Pièces jointes du fil (lot 26) : lignes lues via la session (RLS
+    // participants), liens signés de courte durée.
+    const attachmentLinks = await listThreadAttachmentLinks(
+      supabase,
+      activeThread.id,
+    )
+    for (const link of attachmentLinks) {
+      const list = attachmentsByMessage.get(link.messageId) ?? []
+      list.push(link)
+      attachmentsByMessage.set(link.messageId, list)
+    }
 
     const senderIds = [
       ...new Set(
@@ -219,6 +272,31 @@ export default async function MessagesPage({
                     <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">
                       {message.body}
                     </p>
+                    {attachmentsByMessage.get(message.id) ? (
+                      <ul className="mt-2 flex flex-wrap gap-2">
+                        {attachmentsByMessage
+                          .get(message.id)!
+                          .map((attachment) => (
+                            <li key={attachment.id}>
+                              <a
+                                href={attachment.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={t.messages.attachments.open}
+                                className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                              >
+                                <span aria-hidden="true">📎</span>
+                                <span className="truncate">
+                                  {attachment.fileName}
+                                </span>
+                                <span className="shrink-0 text-muted-foreground">
+                                  ({formatBytes(attachment.sizeBytes)})
+                                </span>
+                              </a>
+                            </li>
+                          ))}
+                      </ul>
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -255,6 +333,11 @@ export default async function MessagesPage({
                     className={inputClass}
                   />
                 </div>
+                <AttachmentField
+                  id="reply-attachments"
+                  label={t.messages.attachments.label}
+                  hint={t.messages.attachments.hint}
+                />
               </ActionForm>
             </div>
           </section>
@@ -322,6 +405,12 @@ export default async function MessagesPage({
                     className={inputClass}
                   />
                 </div>
+
+                <AttachmentField
+                  id="thread-attachments"
+                  label={t.messages.attachments.label}
+                  hint={t.messages.attachments.hint}
+                />
               </ActionForm>
             </section>
 

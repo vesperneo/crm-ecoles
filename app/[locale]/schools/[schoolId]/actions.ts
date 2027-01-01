@@ -28,9 +28,12 @@ import {
   recordSanction,
 } from '@/lib/server/discipline'
 import {
+  ATTACHMENT_MAX_COUNT,
+  ATTACHMENT_MAX_SIZE,
   canReadThread,
   sendMessage,
   startThread,
+  type AttachmentInput,
 } from '@/lib/server/messaging'
 import { generateBulletin, validateBulletin } from '@/lib/server/bulletins'
 import { createHomework } from '@/lib/server/homework'
@@ -87,6 +90,9 @@ const KNOWN_ERRORS = new Set([
   'notification_not_found',
   'incident_not_found',
   'thread_not_found',
+  'invalid_attachment',
+  'attachment_too_large',
+  'too_many_attachments',
 ])
 
 const STAFF_ROLES = [
@@ -110,6 +116,34 @@ type ContextResult =
 function formValue(formData: FormData, key: string): string {
   const value = formData.get(key)
   return typeof value === 'string' ? value : ''
+}
+
+/**
+ * Reads the `attachments` file inputs of a message form (lot 26). Browsers
+ * submit an empty, nameless File when no file was picked: skipped. Size and
+ * count are checked before buffering so oversized uploads never reach memory.
+ */
+async function formAttachments(formData: FormData): Promise<AttachmentInput[]> {
+  const files = formData
+    .getAll('attachments')
+    .filter((entry): entry is File => typeof entry !== 'string')
+    .filter((file) => file.size > 0 || file.name !== '')
+  if (files.length === 0) return []
+  if (files.length > ATTACHMENT_MAX_COUNT) {
+    throw new Error('too_many_attachments')
+  }
+  const attachments: AttachmentInput[] = []
+  for (const file of files) {
+    if (file.size > ATTACHMENT_MAX_SIZE) {
+      throw new Error('attachment_too_large')
+    }
+    attachments.push({
+      fileName: file.name,
+      contentType: file.type,
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    })
+  }
+  return attachments
 }
 
 function errorState(error: unknown): ActionState {
@@ -1451,6 +1485,7 @@ export async function startThreadAction(
       studentId,
       subject: formValue(formData, 'subject'),
       body: formValue(formData, 'body'),
+      attachments: await formAttachments(formData),
     })
     revalidateSection(ctx, 'messages')
     return { ok: 'threadStarted' }
@@ -1474,6 +1509,7 @@ export async function sendMessageAction(
     await sendMessage(ctx.userId, ctx.schoolId, {
       threadId,
       body: formValue(formData, 'body'),
+      attachments: await formAttachments(formData),
     })
     revalidateSection(ctx, 'messages')
     return { ok: 'messageSent' }

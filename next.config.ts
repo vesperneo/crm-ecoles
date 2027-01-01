@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Messagerie (lot 26) : jusqu'à 3 pièces jointes de 5 Mo par message.
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "16mb",
+    },
+  },
   images: {
     remotePatterns: supabaseHost
       ? [{ protocol: "https", hostname: supabaseHost }]

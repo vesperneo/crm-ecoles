@@ -183,6 +183,9 @@
       "notification_not_found": "Notification introuvable.",
       "incident_not_found": "Incident introuvable pour cet élève.",
       "thread_not_found": "Conversation introuvable.",
+      "invalid_attachment": "Pièce jointe invalide : PDF, PNG, JPEG ou WEBP non vide uniquement.",
+      "attachment_too_large": "Pièce jointe trop volumineuse : 5 Mo maximum par fichier.",
+      "too_many_attachments": "3 pièces jointes au maximum par message.",
       "invalid_headers": "En-têtes CSV invalides. Colonnes attendues : last_name, first_name, birth_date, cycle, level, email.",
       "file_too_large": "Fichier trop volumineux : 200 lignes et 1 Mo maximum.",
       "empty_file": "Fichier vide.",
@@ -387,6 +390,11 @@
         "pending": "Envoi…",
         "you": "Vous",
         "unknownSender": "Utilisateur supprimé"
+      },
+      "attachments": {
+        "label": "Pièces jointes (optionnel)",
+        "hint": "3 fichiers max, 5 Mo chacun : PDF, PNG, JPEG ou WEBP. Un message texte accompagne les pièces jointes.",
+        "open": "Ouvrir la pièce jointe"
       }
     },
     "attendance": {
