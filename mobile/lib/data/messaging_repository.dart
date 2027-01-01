@@ -159,6 +159,7 @@ enum ThreadInputError {
   missingSubject,
   subjectTooLong,
   bodyTooLong,
+  attachmentsNeedBody,
 }
 
 enum MessageInputError { emptyBody, bodyTooLong }
@@ -168,6 +169,7 @@ ThreadInputError? validateThreadInput({
   required String? studentId,
   required String subject,
   String? body,
+  bool hasAttachments = false,
 }) {
   if (studentId == null || studentId.trim().isEmpty) {
     return ThreadInputError.missingStudent;
@@ -177,8 +179,13 @@ ThreadInputError? validateThreadInput({
   if (trimmedSubject.length > messageSubjectMaxLength) {
     return ThreadInputError.subjectTooLong;
   }
-  if ((body ?? '').trim().length > messageBodyMaxLength) {
+  final trimmedBody = (body ?? '').trim();
+  if (trimmedBody.length > messageBodyMaxLength) {
     return ThreadInputError.bodyTooLong;
+  }
+  // Same rule as the web/server: attachments must accompany a text message.
+  if (hasAttachments && trimmedBody.isEmpty) {
+    return ThreadInputError.attachmentsNeedBody;
   }
   return null;
 }
@@ -231,12 +238,14 @@ abstract class MessagingRepository {
   /// Sender labels of [threadId] (RPC `message_thread_participants`).
   Future<Map<String, SenderLabel>> senderLabels(String threadId);
 
-  /// Opens a thread about [studentId] with an optional opening message.
+  /// Opens a thread about [studentId] with an optional opening message and
+  /// optional attachments (which require a non-empty opening message).
   Future<String> startThread({
     required String schoolId,
     required String studentId,
     required String subject,
     String? body,
+    List<AttachmentUpload> attachments,
   });
 
   /// Posts a reply in an existing thread, optionally with attachments
@@ -499,10 +508,20 @@ class SupabaseMessagingRepository implements MessagingRepository {
     required String studentId,
     required String subject,
     String? body,
+    List<AttachmentUpload> attachments = const [],
   }) async {
     final userId = currentUserId;
     if (userId == null) throw StateError('not_signed_in');
     final trimmedBody = (body ?? '').trim();
+    final validation = validateThreadInput(
+      studentId: studentId,
+      subject: subject,
+      body: trimmedBody,
+      hasAttachments: attachments.isNotEmpty,
+    );
+    if (validation != null) throw ArgumentError(validation.name);
+    final attachmentError = validateAttachmentUploads(attachments);
+    if (attachmentError != null) throw ArgumentError(attachmentError.name);
 
     final inserted = await _client
         .from('message_threads')
@@ -517,12 +536,23 @@ class SupabaseMessagingRepository implements MessagingRepository {
     final threadId = inserted['id'] as String;
 
     if (trimmedBody.isNotEmpty) {
-      await _client.from('messages').insert({
-        'school_id': schoolId,
-        'thread_id': threadId,
-        'sender_id': userId,
-        'body': trimmedBody,
-      });
+      final message = await _client
+          .from('messages')
+          .insert({
+            'school_id': schoolId,
+            'thread_id': threadId,
+            'sender_id': userId,
+            'body': trimmedBody,
+          })
+          .select('id')
+          .single();
+      await _storeAttachments(
+        schoolId: schoolId,
+        threadId: threadId,
+        messageId: message['id'] as String,
+        userId: userId,
+        attachments: attachments,
+      );
     }
     return threadId;
   }
@@ -551,8 +581,24 @@ class SupabaseMessagingRepository implements MessagingRepository {
         })
         .select('id')
         .single();
-    final messageId = inserted['id'] as String;
+    await _storeAttachments(
+      schoolId: schoolId,
+      threadId: threadId,
+      messageId: inserted['id'] as String,
+      userId: userId,
+      attachments: attachments,
+    );
+  }
 
+  /// Uploads every attachment into the private bucket then records its
+  /// metadata; used by both thread opening and replies.
+  Future<void> _storeAttachments({
+    required String schoolId,
+    required String threadId,
+    required String messageId,
+    required String userId,
+    required List<AttachmentUpload> attachments,
+  }) async {
     for (var index = 0; index < attachments.length; index += 1) {
       final attachment = attachments[index];
       final fileName = sanitizeAttachmentName(attachment.fileName);

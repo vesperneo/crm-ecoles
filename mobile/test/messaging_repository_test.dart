@@ -18,6 +18,41 @@ void main() {
       );
     });
 
+    test('requires a text body when attachments are selected', () {
+      expect(
+        validateThreadInput(
+          studentId: 's1',
+          subject: 'Suivi',
+          body: '   ',
+          hasAttachments: true,
+        ),
+        ThreadInputError.attachmentsNeedBody,
+      );
+      expect(
+        validateThreadInput(
+          studentId: 's1',
+          subject: 'Suivi',
+          body: '',
+          hasAttachments: true,
+        ),
+        ThreadInputError.attachmentsNeedBody,
+      );
+      expect(
+        validateThreadInput(
+          studentId: 's1',
+          subject: 'Suivi',
+          body: 'Bonjour',
+          hasAttachments: true,
+        ),
+        isNull,
+      );
+      // Sans pièce jointe, le corps reste optionnel.
+      expect(
+        validateThreadInput(studentId: 's1', subject: 'Suivi', body: '  '),
+        isNull,
+      );
+    });
+
     test('requires a student', () {
       expect(
         validateThreadInput(studentId: null, subject: 'Suivi'),

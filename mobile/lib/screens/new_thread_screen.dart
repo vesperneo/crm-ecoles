@@ -5,12 +5,17 @@ import '../data/messaging_repository.dart';
 import '../l10n/strings.dart';
 import '../state/language_controller.dart';
 import '../state/school_selection_controller.dart';
+import 'message_thread_screen.dart';
 
 /// Starts a conversation about one student (lot 22): pick a messageable
 /// student (child of the parent / student of the teacher's classes), a
 /// subject and an optional opening message. Pops `true` once created.
+/// Lot 27: the opening message can carry attachments (requires a text body).
 class NewThreadScreen extends StatefulWidget {
-  const NewThreadScreen({super.key});
+  const NewThreadScreen({super.key, this.pickAttachments});
+
+  /// Test seam for the platform file picker.
+  final AttachmentPicker? pickAttachments;
 
   @override
   State<NewThreadScreen> createState() => _NewThreadScreenState();
@@ -21,10 +26,12 @@ class _NewThreadScreenState extends State<NewThreadScreen> {
   final _bodyController = TextEditingController();
 
   List<MessagingStudent>? _students;
+  List<AttachmentUpload> _pending = const [];
   bool _failed = false;
   String? _selectedStudentId;
   String? _error;
   bool _submitting = false;
+  bool _picking = false;
 
   MessagingRepository get _repository => context.read<MessagingRepository>();
 
@@ -73,7 +80,58 @@ class _NewThreadScreenState extends State<NewThreadScreen> {
         return strings.t(Str.messagesSubjectTooLong);
       case ThreadInputError.bodyTooLong:
         return strings.t(Str.messagesBodyTooLong);
+      case ThreadInputError.attachmentsNeedBody:
+        return strings.t(Str.messagesAttachmentsNeedBody);
     }
+  }
+
+  String _attachmentError(AttachmentInputError validation, Strings strings) {
+    switch (validation) {
+      case AttachmentInputError.tooMany:
+        return strings.t(Str.messagesAttachmentTooMany);
+      case AttachmentInputError.tooLarge:
+        return strings.t(Str.messagesAttachmentTooLarge);
+      case AttachmentInputError.emptyFile:
+      case AttachmentInputError.invalidType:
+        return strings.t(Str.messagesAttachmentInvalid);
+    }
+  }
+
+  Future<void> _attach() async {
+    if (_picking || _submitting) return;
+    final strings = context.read<LanguageController>().strings;
+    setState(() {
+      _picking = true;
+      _error = null;
+    });
+    try {
+      final picked =
+          await (widget.pickAttachments ?? pickAttachmentsFromDevice)();
+      if (!mounted) return;
+      if (picked == null || picked.isEmpty) return;
+      final merged = [..._pending, ...picked];
+      final validation = validateAttachmentUploads(merged);
+      setState(() {
+        if (validation != null) {
+          _error = _attachmentError(validation, strings);
+        } else {
+          _pending = merged;
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = strings.t(Str.messagesAttachmentInvalid));
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  void _removePending(int index) {
+    if (_submitting) return;
+    setState(() {
+      _pending = [..._pending]..removeAt(index);
+    });
   }
 
   Future<void> _submit() async {
@@ -82,6 +140,7 @@ class _NewThreadScreenState extends State<NewThreadScreen> {
       studentId: _selectedStudentId,
       subject: _subjectController.text,
       body: _bodyController.text,
+      hasAttachments: _pending.isNotEmpty,
     );
     if (validation != null) {
       setState(() => _error = _errorMessage(validation, strings));
@@ -104,6 +163,7 @@ class _NewThreadScreenState extends State<NewThreadScreen> {
         studentId: _selectedStudentId!,
         subject: _subjectController.text.trim(),
         body: _bodyController.text.trim(),
+        attachments: List.of(_pending),
       );
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -208,6 +268,36 @@ class _NewThreadScreenState extends State<NewThreadScreen> {
           decoration: InputDecoration(
             labelText: strings.t(Str.messagesOpeningBody),
             alignLabelWithHint: true,
+          ),
+        ),
+        if (_pending.isNotEmpty) ...[
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var index = 0; index < _pending.length; index += 1)
+                InputChip(
+                  avatar: const Icon(Icons.attach_file, size: 16),
+                  label: Text(
+                    '${sanitizeAttachmentName(_pending[index].fileName)} '
+                    '(${formatAttachmentSize(_pending[index].bytes.length)})',
+                  ),
+                  deleteIcon: const Icon(Icons.close, size: 18),
+                  onDeleted: _submitting ? null : () => _removePending(index),
+                  deleteButtonTooltipMessage: strings.t(
+                    Str.messagesAttachmentRemove,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+        ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: _submitting || _picking ? null : _attach,
+            icon: const Icon(Icons.attach_file),
+            label: Text(strings.t(Str.messagesAttach)),
           ),
         ),
         if (_error != null) ...[

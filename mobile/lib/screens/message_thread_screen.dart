@@ -17,7 +17,7 @@ typedef AttachmentPicker = Future<List<AttachmentUpload>?> Function();
 /// Opens a signed attachment URL; resolves to true on success.
 typedef AttachmentOpener = Future<bool> Function(Uri url);
 
-Future<List<AttachmentUpload>?> _pickAttachmentsFromDevice() async {
+Future<List<AttachmentUpload>?> pickAttachmentsFromDevice() async {
   final files = await FilePicker.pickFiles(
     type: FileType.custom,
     allowedExtensions: messageAttachmentMimeByExtension.keys.toList(),
@@ -146,7 +146,7 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
       _error = null;
     });
     try {
-      final picked = await (widget.pickAttachments ?? _pickAttachmentsFromDevice)();
+      final picked = await (widget.pickAttachments ?? pickAttachmentsFromDevice)();
       if (!mounted) return;
       if (picked == null || picked.isEmpty) return;
       final merged = [..._pending, ...picked];

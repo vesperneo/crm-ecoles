@@ -342,6 +342,7 @@ class FakeMessagingRepository implements MessagingRepository {
   final List<String> getThreadCalls = [];
   final List<String> markReadCalls = [];
   final List<Map<String, String?>> startCalls = [];
+  final List<List<AttachmentUpload>> startAttachments = [];
   final List<Map<String, String>> sendCalls = [];
   final List<List<AttachmentUpload>> sentAttachments = [];
   int _nextId = 1;
@@ -412,6 +413,7 @@ class FakeMessagingRepository implements MessagingRepository {
     required String studentId,
     required String subject,
     String? body,
+    List<AttachmentUpload> attachments = const [],
   }) async {
     if (error != null) throw error!;
     startCalls.add({
@@ -420,6 +422,7 @@ class FakeMessagingRepository implements MessagingRepository {
       'subject': subject,
       'body': body,
     });
+    startAttachments.add(List.of(attachments));
     final id = 'thread-${_nextId++}';
     var studentName = '';
     for (final student in students) {
@@ -431,14 +434,28 @@ class FakeMessagingRepository implements MessagingRepository {
     final trimmedBody = (body ?? '').trim();
     final messages = <MessageItem>[];
     if (trimmedBody.isNotEmpty) {
+      final messageId = 'message-${_nextId++}';
       messages.add(
         MessageItem(
-          id: 'message-${_nextId++}',
+          id: messageId,
           senderId: currentUserId,
           body: trimmedBody,
           createdAt: '2026-12-31T10:00:00Z',
         ),
       );
+      if (attachments.isNotEmpty) {
+        attachmentsByThread[id] = [
+          for (final entry in attachments.asMap().entries)
+            MessageAttachment(
+              id: 'attachment-$messageId-${entry.key}',
+              messageId: messageId,
+              fileName: entry.value.fileName,
+              mimeType: entry.value.mimeType,
+              sizeBytes: entry.value.bytes.length,
+              url: 'https://example.test/signed/${entry.key}',
+            ),
+        ];
+      }
     }
     messagesByThread[id] = messages;
     threads = [

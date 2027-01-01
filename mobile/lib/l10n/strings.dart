@@ -159,6 +159,7 @@ enum Str {
   messagesAttachmentInvalid,
   messagesAttachmentOpenFailed,
   messagesAttachmentRemove,
+  messagesAttachmentsNeedBody,
 }
 
 const Map<Str, String> frStrings = {
@@ -309,6 +310,8 @@ const Map<Str, String> frStrings = {
   Str.messagesAttachmentInvalid: 'Format non pris en charge (PDF, PNG, JPEG, WEBP).',
   Str.messagesAttachmentOpenFailed: "Impossible d'ouvrir la pièce jointe.",
   Str.messagesAttachmentRemove: 'Retirer la pièce jointe',
+  Str.messagesAttachmentsNeedBody:
+      'Ajoutez un message texte avec vos pièces jointes.',
 };
 
 const Map<Str, String> arStrings = {
@@ -455,6 +458,7 @@ const Map<Str, String> arStrings = {
   Str.messagesAttachmentInvalid: 'صيغة غير مدعومة (PDF أو PNG أو JPEG أو WEBP).',
   Str.messagesAttachmentOpenFailed: 'تعذر فتح المرفق.',
   Str.messagesAttachmentRemove: 'إزالة المرفق',
+  Str.messagesAttachmentsNeedBody: 'أضفوا رسالة نصية مع مرفقاتكم.',
 };
 
 /// Typed string table for the app, mirroring the web `messages/*.json`
