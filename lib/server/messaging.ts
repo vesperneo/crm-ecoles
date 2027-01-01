@@ -300,6 +300,7 @@ export async function startThread(
       studentId,
       subject,
       body,
+      attachmentCount: attachments.length,
     })
   }
 
@@ -372,6 +373,7 @@ export async function sendMessage(
     studentId: thread.student_id as string,
     subject: thread.subject as string,
     body,
+    attachmentCount: attachments.length,
   })
 
   return { id: messageId }
@@ -603,6 +605,25 @@ function excerpt(value: string, max: number): string {
 }
 
 /**
+ * Body of a `message_received` notification: `Subject : excerpt`, plus an
+ * attachment marker when the message carries files (lot 27). Bounded to 200
+ * characters.
+ */
+export function messageNotificationBody(
+  subject: string,
+  body: string,
+  attachmentCount = 0,
+): string {
+  const base = `${subject} : ${excerpt(body, 160)}`
+  if (attachmentCount <= 0) return base.slice(0, 200)
+  const suffix =
+    attachmentCount === 1
+      ? ' · 1 pièce jointe'
+      : ` · ${attachmentCount} pièces jointes`
+  return `${base.slice(0, Math.max(0, 200 - suffix.length)).trimEnd()}${suffix}`
+}
+
+/**
  * Best-effort trigger (lot 22d): notifies the other thread participants
  * in-app (and pushes through the lot 18 transport inside
  * `insertNotifications`) when a message is posted. The message is already
@@ -622,6 +643,7 @@ async function notifyNewMessage(
     studentId: string
     subject: string
     body: string
+    attachmentCount: number
   },
 ): Promise<void> {
   try {
@@ -668,7 +690,11 @@ async function notifyNewMessage(
         userId,
         type: 'message_received' as const,
         title,
-        body: `${input.subject} : ${excerpt(input.body, 160)}`,
+        body: messageNotificationBody(
+          input.subject,
+          input.body,
+          input.attachmentCount,
+        ),
         payload: {
           thread_id: input.threadId,
           message_id: input.messageId,

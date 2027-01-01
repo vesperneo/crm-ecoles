@@ -5,6 +5,7 @@ import {
   ATTACHMENT_MAX_SIZE,
   canReadThread,
   listThreadAttachmentLinks,
+  messageNotificationBody,
   sanitizeAttachmentFileName,
   sendMessage,
   startThread,
@@ -1079,6 +1080,92 @@ test('RLS pièces jointes : insertion directe participant oui, usurpation et int
       contentType: 'image/png',
     })
   expect(storageWrongSchool).not.toBeNull()
+})
+
+// --- Lot 27 : notification de message avec pièces jointes ---
+
+test('messageNotificationBody : aperçu, marqueur de pièces jointes, borne 200', () => {
+  expect(messageNotificationBody('Sortie', 'Bonjour')).toBe(
+    'Sortie : Bonjour',
+  )
+  expect(messageNotificationBody('Sortie', 'Bonjour', 1)).toBe(
+    'Sortie : Bonjour · 1 pièce jointe',
+  )
+  expect(messageNotificationBody('Sortie', 'Bonjour', 3)).toBe(
+    'Sortie : Bonjour · 3 pièces jointes',
+  )
+  // Les espaces de l'aperçu sont normalisés comme avant.
+  expect(messageNotificationBody('Objet', '  a\n\nb  ', 0)).toBe('Objet : a b')
+  // Même avec un objet et un texte très longs, le corps reste borné à 200.
+  const long = messageNotificationBody('S'.repeat(200), 'x'.repeat(2000), 2)
+  expect(long.length).toBeLessThanOrEqual(200)
+  expect(long.endsWith(' · 2 pièces jointes')).toBe(true)
+})
+
+test('notification message_received : mentionne la pièce jointe', async () => {
+  const { id } = await startThread(parentA.id, A, {
+    studentId: studentA1,
+    subject: 'Documents de rentrée',
+    body: 'Vous trouverez la liste en pièce jointe.',
+  })
+  // La notification initiale (sans pièce jointe) reste inchangée.
+  const initial = await messageNotificationsFor(teacherA.id, A, id)
+  expect(initial).toHaveLength(1)
+  expect(initial[0].body).toBe(
+    'Documents de rentrée : Vous trouverez la liste en pièce jointe.',
+  )
+
+  // On marque lu pour que la réponse notifie à nouveau, avec 1 puis 2 PJ.
+  for (const user of [teacherA, dirA, secA]) {
+    const rows = await messageNotificationsFor(user.id, A, id)
+    await admin
+      .from('notifications')
+      .update({ read_at: new Date().toISOString() })
+      .eq('id', rows[0].id)
+  }
+  await sendMessage(parentA.id, A, {
+    threadId: id,
+    body: 'Voici le formulaire.',
+    attachments: [
+      { fileName: 'formulaire.pdf', contentType: 'application/pdf', bytes: pdfBytes },
+    ],
+  })
+  const withOne = await messageNotificationsFor(teacherA.id, A, id)
+  expect(withOne).toHaveLength(2)
+  expect(
+    withOne.some(
+      (row) =>
+        row.body ===
+        'Documents de rentrée : Voici le formulaire. · 1 pièce jointe',
+    ),
+  ).toBe(true)
+
+  // Déduplication inchangée : un non-lu existe déjà pour ce fil, le second
+  // envoi ne crée pas de nouvelle notification.
+  await sendMessage(parentA.id, A, {
+    threadId: id,
+    body: 'Et deux photos.',
+    attachments: [
+      { fileName: 'a.png', contentType: 'image/png', bytes: pngBytes },
+      { fileName: 'b.png', contentType: 'image/png', bytes: pngBytes },
+    ],
+  })
+  expect(await messageNotificationsFor(teacherA.id, A, id)).toHaveLength(2)
+  expect(await messageNotificationsFor(dirA.id, A, id)).toHaveLength(2)
+
+  // Nouveau fil avec deux pièces jointes dès le message initial.
+  const second = await startThread(parentA.id, A, {
+    studentId: studentA1,
+    subject: 'Photos',
+    body: 'Deux photos.',
+    attachments: [
+      { fileName: 'a.png', contentType: 'image/png', bytes: pngBytes },
+      { fileName: 'b.png', contentType: 'image/png', bytes: pngBytes },
+    ],
+  })
+  const rows = await messageNotificationsFor(teacherA.id, A, second.id)
+  expect(rows).toHaveLength(1)
+  expect(rows[0].body).toBe('Photos : Deux photos. · 2 pièces jointes')
 })
 
 test('startThread avec message initial et pièce jointe', async () => {
