@@ -29,3 +29,17 @@ flutter test
 
 Les tests widget reposent sur des fakes (`test/fakes.dart`) et ne contactent
 aucun service.
+
+### Smoke test web contre le backend local
+
+```bash
+flutter build web --dart-define-from-file=env.json
+# servir mobile/build/web (ex. python -m http.server -d build/web 8091)
+# puis ouvrir http://127.0.0.1:8091 dans Chrome
+```
+
+Vérifié avec le jeu de démo (`npm run seed:demo`) : connexion
+`parent@demo.example.test`, sélection de l'école « École Démo Les Palmiers »,
+puis « Mes enfants » affiche Lina El Amrani (CE1) — requêtes Auth/REST bien
+servies par `http://127.0.0.1:56321`, aucune erreur console. Aucun émulateur
+Android n'était disponible sur le poste de validation (pas d'image AVD).
