@@ -1,17 +1,31 @@
 # crm_ecoles_mobile
 
-A new Flutter project.
+Application Flutter white label (parents + enseignants) de CRM Écoles. Elle
+parle au même backend Supabase que le web, en local par défaut.
 
-## Getting Started
+## Développement local
 
-This project is a starting point for a Flutter application.
+1. Démarrer Supabase local à la racine du dépôt : `npm run db:start`
+   (API `http://127.0.0.1:56321`, clé publishable affichée par
+   `npm run db:status`).
+2. Copier `env.example.json` en `env.json` (ignoré par git) et adapter
+   l'URL selon la cible :
+   - Web (`flutter run -d chrome`), émulateur iOS, bureau : `http://127.0.0.1:56321`
+   - Émulateur Android : `http://10.0.2.2:56321` (l'hôte de l'émulateur)
+   - Appareil physique : `http://<IP-LAN-du-PC>:56321` (le port doit être
+     accessible sur le réseau local).
+3. Lancer : `flutter run --dart-define-from-file=env.json`.
 
-A few resources to get you started if this is your first Flutter project:
+Le HTTP en clair n'est autorisé que pour le débogage : manifeste Android de
+`debug` (`usesCleartextTraffic`) et `NSAllowsLocalNetworking` dans
+`ios/Runner/Info.plist`. Les builds release exigent HTTPS.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Vérifications
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter analyze
+flutter test
+```
+
+Les tests widget reposent sur des fakes (`test/fakes.dart`) et ne contactent
+aucun service.

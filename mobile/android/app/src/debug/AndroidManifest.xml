@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Local dev only: allows plain http to Supabase local (http://10.0.2.2:56321
+         from the Android emulator). Release builds keep the secure default. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

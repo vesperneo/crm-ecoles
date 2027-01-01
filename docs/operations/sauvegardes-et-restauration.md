@@ -1,19 +1,19 @@
 # Runbook — Sauvegardes et restauration
 
-**Périmètre :** projet CRM Écoles (Supabase hébergé). Objectif : l'exigence de la spec « Sauvegardes quotidiennes et restauration testée » avant tout pilote.
+**Périmètre :** projet CRM Écoles, en local (stack Supabase Docker, `npm run db:start`). Objectif : l'exigence de la spec « Sauvegardes quotidiennes et restauration testée » avant tout pilote.
 
-**État — à lire d'abord :** en l'état actuel (projet Supabase hébergé, migrations appliquées via l'API Management, aucun mot de passe de base de données configuré dans le dépôt), **aucune sauvegarde automatique n'est garantie**. Ce runbook décrit l'état cible et les actions requises ; il doit être complété (responsables, dates) avant le pilote.
+**État — à lire d'abord :** le projet tourne désormais entièrement en local (Supabase Docker, `supabase/config.jsonc`). Les données locales vivent dans le volume Docker de la CLI : une sauvegarde de ce volume (`docker run --rm -v ...`) ou un `supabase db dump` vers un fichier hors dépôt couvre le développement. **Aucune sauvegarde automatique n'est garantie** et aucune donnée de production n'existe encore ; ce runbook décrit l'état cible et les actions requises avant un pilote. Si un projet hébergé est réintroduit plus tard, les options ci-dessous redeviennent applicables.
 
 ## 1. Options de sauvegarde (à décisionner avant pilote)
 
 1. **Plan Supabase avec sauvegardes** (option la plus simple) : vérifier le plan actuel du projet ; les plans payants offrent sauvegardes quotidiennes et restauration par point dans le temps (PITR). Action : confirmer le plan et activer la rétention adaptée.
 2. **Export SQL périodique** (si le plan hérité ne suffit pas) : créer une connexion directe à la base (chaîne de connexion + mot de passe DB, stockée hors git), puis tâche planifiée (`pg_dump` ou `supabase db dump`) vers un stockage chiffré — idéalement une localisation compatible avec la contrainte d'hébergement CNDP (loi 09-08).
-3. **Export par école** (portabilité — voir section 4) : script dédié exportant toutes les tables d'une école (`school_id`), à construire sur le modèle de `scripts/apply-migration.mjs` (client admin + API).
+3. **Export par école** (portabilité — voir section 4) : script dédié exportant toutes les tables d'une école (`school_id`), à construire avec le client admin (`lib/server/admin.ts`, API Supabase).
 
 ## 2. Test de restauration (trimestriel)
 
 1. Choisir une sauvegarde datée.
-2. La restaurer dans un projet Supabase de test (ou localement : `supabase start` + migrations + dump).
+2. La restaurer dans une stack Supabase locale vierge (`npm run db:start`, puis dump), ou dans un projet Supabase de test si un hébergement est réintroduit.
 3. Vérifier au minimum :
    - comptages de lignes des tables clés : `schools`, `memberships`, `students`, `enrollments`, `invoices`, `payments`, `audit_log` ;
    - RLS activée sur toutes les tables (un compte de test ne voit que son école) ;
