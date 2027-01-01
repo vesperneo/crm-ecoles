@@ -6,15 +6,100 @@ import { insertNotifications } from './notifications'
 export const THREAD_SUBJECT_MAX = 200
 export const MESSAGE_BODY_MAX = 2000
 
+/** Lot 26 — pièces jointes de la messagerie. */
+export const ATTACHMENT_BUCKET = 'message-attachments'
+export const ATTACHMENT_MAX_SIZE = 5_000_000
+export const ATTACHMENT_MAX_COUNT = 3
+export const ATTACHMENT_FILE_NAME_MAX = 200
+export const ATTACHMENT_MIME_TYPES = [
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+] as const
+export const ATTACHMENT_SIGNED_URL_TTL_SECONDS = 600
+
+export type AttachmentInput = {
+  fileName: string
+  contentType: string
+  bytes: Uint8Array
+}
+
+export type NormalizedAttachment = {
+  fileName: string
+  contentType: string
+  bytes: Uint8Array
+}
+
+export type AttachmentLink = {
+  id: string
+  messageId: string
+  fileName: string
+  mimeType: string
+  sizeBytes: number
+  url: string
+}
+
 export type StartThreadInput = {
   studentId: string
   subject: string
   body?: string | null
+  attachments?: AttachmentInput[]
 }
 
 export type SendMessageInput = {
   threadId: string
   body: string
+  attachments?: AttachmentInput[]
+}
+
+/**
+ * Keeps only the base name (no directory traversal), drops control
+ * characters and bounds the length to 200 characters. Returns '' when nothing
+ * usable remains.
+ */
+export function sanitizeAttachmentFileName(value: string): string {
+  const base = (value ?? '').split(/[\\/]/).pop() ?? ''
+  const cleaned = base
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim()
+  if (!cleaned || cleaned === '.' || cleaned === '..') return ''
+  return cleaned.slice(0, ATTACHMENT_FILE_NAME_MAX)
+}
+
+/**
+ * Validates and normalizes attachment inputs before anything is stored:
+ * at most 3 files, PDF/PNG/JPEG/WEBP only, non-empty, 5 MB max, usable file
+ * name. Throws `too_many_attachments`, `invalid_attachment` or
+ * `attachment_too_large`.
+ */
+export function validateAttachments(
+  attachments: AttachmentInput[] | undefined,
+): NormalizedAttachment[] {
+  const list = attachments ?? []
+  if (list.length > ATTACHMENT_MAX_COUNT) {
+    throw new Error('too_many_attachments')
+  }
+  return list.map((attachment) => {
+    const fileName = sanitizeAttachmentFileName(attachment.fileName)
+    const contentType = (attachment.contentType ?? '').trim().toLowerCase()
+    if (
+      !fileName ||
+      !(ATTACHMENT_MIME_TYPES as readonly string[]).includes(contentType) ||
+      attachment.bytes.byteLength === 0
+    ) {
+      throw new Error('invalid_attachment')
+    }
+    if (attachment.bytes.byteLength > ATTACHMENT_MAX_SIZE) {
+      throw new Error('attachment_too_large')
+    }
+    return {
+      fileName,
+      contentType,
+      bytes: attachment.bytes,
+    }
+  })
 }
 
 function clean(value: string | null | undefined): string {
@@ -159,6 +244,10 @@ export async function startThread(
     throw new Error('invalid')
   }
   if (body.length > MESSAGE_BODY_MAX) throw new Error('invalid')
+  const attachments = validateAttachments(input.attachments)
+  // Un message porteur de pièces jointes doit avoir un texte (la colonne
+  // `messages.body` reste obligatoire).
+  if (attachments.length > 0 && !body) throw new Error('invalid')
 
   const admin = getAdmin()
   await assertThreadAccess(admin, callerId, schoolId, studentId)
@@ -191,9 +280,26 @@ export async function startThread(
       await admin.from('message_threads').delete().eq('id', threadId)
       throw messageError
     }
+    const messageId = message.id as string
+    try {
+      await storeAttachments(
+        admin,
+        callerId,
+        schoolId,
+        threadId,
+        messageId,
+        attachments,
+      )
+    } catch (error) {
+      // Roll back the opening message and the new thread (storage objects are
+      // cleaned up inside storeAttachments).
+      await admin.from('messages').delete().eq('id', messageId)
+      await admin.from('message_threads').delete().eq('id', threadId)
+      throw error
+    }
     await notifyNewMessage(admin, callerId, schoolId, {
       threadId,
-      messageId: message.id as string,
+      messageId,
       studentId,
       subject,
       body,
@@ -216,6 +322,7 @@ export async function sendMessage(
   const body = clean(input.body)
   if (!threadId) throw new Error('invalid')
   if (!body || body.length > MESSAGE_BODY_MAX) throw new Error('invalid')
+  const attachments = validateAttachments(input.attachments)
 
   const admin = getAdmin()
   const { data: thread, error: threadError } = await admin
@@ -245,16 +352,145 @@ export async function sendMessage(
     .select('id')
     .single()
   if (error) throw error
+  const messageId = data.id as string
+
+  try {
+    await storeAttachments(
+      admin,
+      callerId,
+      schoolId,
+      threadId,
+      messageId,
+      attachments,
+    )
+  } catch (attachmentError) {
+    // Roll back the message so a failed upload never leaves a bare message.
+    await admin.from('messages').delete().eq('id', messageId)
+    throw attachmentError
+  }
 
   await notifyNewMessage(admin, callerId, schoolId, {
     threadId,
-    messageId: data.id as string,
+    messageId,
     studentId: thread.student_id as string,
     subject: thread.subject as string,
     body,
   })
 
-  return { id: data.id as string }
+  return { id: messageId }
+}
+
+/**
+ * Uploads the attachments of a message into the private bucket under
+ * `{school_id}/{thread_id}/{attachment_id}` and records their metadata. On
+ * failure, already-uploaded objects are removed before rethrowing (the caller
+ * rolls back the message row).
+ */
+async function storeAttachments(
+  admin: SupabaseClient,
+  callerId: string,
+  schoolId: string,
+  threadId: string,
+  messageId: string,
+  attachments: NormalizedAttachment[],
+): Promise<void> {
+  if (attachments.length === 0) return
+
+  const uploadedPaths: string[] = []
+  try {
+    for (const attachment of attachments) {
+      const attachmentId = crypto.randomUUID()
+      const path = `${schoolId}/${threadId}/${attachmentId}`
+      const { error: uploadError } = await admin.storage
+        .from(ATTACHMENT_BUCKET)
+        .upload(path, attachment.bytes, {
+          contentType: attachment.contentType,
+          upsert: false,
+        })
+      if (uploadError) throw uploadError
+      uploadedPaths.push(path)
+
+      const { error: insertError } = await admin
+        .from('message_attachments')
+        .insert({
+          id: attachmentId,
+          school_id: schoolId,
+          thread_id: threadId,
+          message_id: messageId,
+          file_name: attachment.fileName,
+          mime_type: attachment.contentType,
+          size_bytes: attachment.bytes.byteLength,
+          storage_path: path,
+          created_by: callerId,
+        })
+      if (insertError) throw insertError
+    }
+  } catch (error) {
+    if (uploadedPaths.length > 0) {
+      await admin.storage.from(ATTACHMENT_BUCKET).remove(uploadedPaths)
+    }
+    throw error
+  }
+}
+
+type AttachmentMetadataRow = {
+  id: string
+  message_id: string
+  file_name: string
+  mime_type: string
+  size_bytes: number
+  storage_path: string
+}
+
+/**
+ * Attachments of a thread with short-lived signed URLs, read through the
+ * caller's own session client (RLS: participants only). Signed URLs are
+ * minted with the service role only for paths the session just returned, so
+ * a non-participant never obtains a link. Best-effort: a storage signing
+ * failure omits that link instead of breaking the thread page.
+ */
+export async function listThreadAttachmentLinks(
+  supabase: SupabaseClient,
+  threadId: string,
+): Promise<AttachmentLink[]> {
+  const id = (threadId ?? '').trim()
+  if (!isUuid(id)) return []
+  const { data, error } = await supabase
+    .from('message_attachments')
+    .select('id, message_id, file_name, mime_type, size_bytes, storage_path')
+    .eq('thread_id', id)
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  const rows = (data ?? []) as AttachmentMetadataRow[]
+  if (rows.length === 0) return []
+
+  const admin = getAdmin()
+  const { data: signed, error: signedError } = await admin.storage
+    .from(ATTACHMENT_BUCKET)
+    .createSignedUrls(
+      rows.map((row) => row.storage_path),
+      ATTACHMENT_SIGNED_URL_TTL_SECONDS,
+    )
+  if (signedError) throw signedError
+  const urlsByPath = new Map<string, string>()
+  for (const item of signed ?? []) {
+    if (item.path && item.signedUrl) urlsByPath.set(item.path, item.signedUrl)
+  }
+
+  const links: AttachmentLink[] = []
+  for (const row of rows) {
+    const url = urlsByPath.get(row.storage_path)
+    if (!url) continue
+    links.push({
+      id: row.id,
+      messageId: row.message_id,
+      fileName: row.file_name,
+      mimeType: row.mime_type,
+      sizeBytes: row.size_bytes,
+      url,
+    })
+  }
+  return links
 }
 
 /**

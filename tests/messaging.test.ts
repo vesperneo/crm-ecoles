@@ -1,12 +1,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { beforeAll, expect, test } from 'vitest'
 import {
+  ATTACHMENT_BUCKET,
+  ATTACHMENT_MAX_SIZE,
   canReadThread,
+  listThreadAttachmentLinks,
+  sanitizeAttachmentFileName,
   sendMessage,
   startThread,
+  validateAttachments,
 } from '../lib/server/messaging'
 import { addGuardian, createStudent } from '../lib/server/students'
-import { addMember, admin, createSchool, createUser } from './helpers'
+import { addMember, admin, anon, createSchool, createUser } from './helpers'
 
 type TestUser = { id: string; email: string; client: SupabaseClient }
 
@@ -772,4 +777,325 @@ test('canReadThread : lien de notification limité aux participants (RLS), ids i
   expect(await canReadThread(dirA.client, A, 'not-a-uuid')).toBe(false)
   expect(await canReadThread(dirA.client, A, '')).toBe(false)
   expect(await canReadThread(dirA.client, A, '   ')).toBe(false)
+})
+
+// --- Lot 26 : pièces jointes de la messagerie ---
+
+const pdfBytes = new Uint8Array(Buffer.from('%PDF-1.4 fake content'))
+const pngBytes = new Uint8Array(Buffer.from('fake-png-bytes'))
+
+test('validateAttachments : nom nettoyé, type et taille contrôlés', () => {
+  expect(sanitizeAttachmentFileName('..\\..\\secret\\Bulletin FINAL.pdf')).toBe(
+    'Bulletin FINAL.pdf',
+  )
+  expect(sanitizeAttachmentFileName('  photo.PNG  ')).toBe('photo.PNG')
+  expect(sanitizeAttachmentFileName('../../')).toBe('')
+  expect(sanitizeAttachmentFileName('a\u0000b.png')).toBe('ab.png')
+  expect(sanitizeAttachmentFileName('x'.repeat(250) + '.pdf')).toHaveLength(
+    200,
+  )
+
+  const ok = validateAttachments([
+    { fileName: 'bulletin.pdf', contentType: 'application/pdf', bytes: pdfBytes },
+  ])
+  expect(ok).toHaveLength(1)
+  expect(ok[0].fileName).toBe('bulletin.pdf')
+
+  expect(() => validateAttachments(undefined)).not.toThrow()
+  expect(() =>
+    validateAttachments([
+      { fileName: 'a.png', contentType: 'image/png', bytes: pngBytes },
+    ]),
+  ).not.toThrow()
+  // Type refusé (HTML/SVG/texte), vide ou nom inutilisable.
+  for (const bad of [
+    { fileName: 'x.html', contentType: 'text/html', bytes: pngBytes },
+    { fileName: 'x.svg', contentType: 'image/svg+xml', bytes: pngBytes },
+    { fileName: 'x.txt', contentType: 'text/plain', bytes: pngBytes },
+    { fileName: '   ', contentType: 'image/png', bytes: pngBytes },
+    { fileName: 'x.png', contentType: 'image/png', bytes: new Uint8Array() },
+  ]) {
+    expect(() => validateAttachments([bad])).toThrow('invalid_attachment')
+  }
+  expect(() =>
+    validateAttachments([
+      {
+        fileName: 'big.pdf',
+        contentType: 'application/pdf',
+        bytes: new Uint8Array(ATTACHMENT_MAX_SIZE + 1),
+      },
+    ]),
+  ).toThrow('attachment_too_large')
+  expect(() =>
+    validateAttachments(
+      [1, 2, 3, 4].map((n) => ({
+        fileName: `f${n}.png`,
+        contentType: 'image/png',
+        bytes: pngBytes,
+      })),
+    ),
+  ).toThrow('too_many_attachments')
+})
+
+test('sendMessage avec pièces jointes : stockage, lecture RLS participants, liens signés', async () => {
+  const { id: messageId } = await sendMessage(parentA.id, A, {
+    threadId,
+    body: 'Voici le carnet et une photo.',
+    attachments: [
+      {
+        fileName: '..\\carnet.pdf',
+        contentType: 'application/pdf',
+        bytes: pdfBytes,
+      },
+      { fileName: 'photo.png', contentType: 'image/png', bytes: pngBytes },
+    ],
+  })
+
+  // Métadonnées visibles par les participants uniquement.
+  const { data: rows, error } = await teacherA.client
+    .from('message_attachments')
+    .select('id, message_id, file_name, mime_type, size_bytes, storage_path')
+    .eq('message_id', messageId)
+    .order('file_name', { ascending: true })
+  expect(error).toBeNull()
+  expect(rows).toHaveLength(2)
+  expect(rows?.map((row) => row.file_name)).toEqual([
+    'carnet.pdf',
+    'photo.png',
+  ])
+  expect(rows?.[0].size_bytes).toBe(pdfBytes.byteLength)
+  expect(rows?.[0].storage_path).toMatch(
+    new RegExp(`^${A}/${threadId}/[0-9a-f-]{36}$`),
+  )
+
+  for (const outsider of [parentOther, teacherA2, dirB]) {
+    const { data, error: outsiderError } = await outsider.client
+      .from('message_attachments')
+      .select('id')
+      .eq('message_id', messageId)
+    expect(outsiderError).toBeNull()
+    expect(data).toEqual([])
+  }
+
+  // Objet stocké dans le bucket privé, téléchargeable par un participant
+  // (politique storage) et refusé aux autres.
+  const path = rows![0].storage_path as string
+  const { data: downloaded, error: downloadError } = await parentA.client.storage
+    .from(ATTACHMENT_BUCKET)
+    .download(path)
+  expect(downloadError).toBeNull()
+  expect(
+    Buffer.from(await downloaded!.arrayBuffer()).toString(),
+  ).toBe('%PDF-1.4 fake content')
+  const { error: outsiderDownload } = await parentOther.client.storage
+    .from(ATTACHMENT_BUCKET)
+    .download(path)
+  expect(outsiderDownload).not.toBeNull()
+  const { error: anonDownload } = await anon.storage
+    .from(ATTACHMENT_BUCKET)
+    .download(path)
+  expect(anonDownload).not.toBeNull()
+
+  // Liens signés : participants seulement, le fichier est lisible via l'URL.
+  const links = await listThreadAttachmentLinks(dirA.client, threadId)
+  const pdfLink = links.find(
+    (link) => link.messageId === messageId && link.fileName === 'carnet.pdf',
+  )
+  if (!pdfLink) throw new Error('lien PDF manquant')
+  expect(pdfLink.mimeType).toBe('application/pdf')
+  expect(pdfLink.sizeBytes).toBe(pdfBytes.byteLength)
+  const response = await fetch(pdfLink.url)
+  expect(response.status).toBe(200)
+  expect(await response.text()).toBe('%PDF-1.4 fake content')
+
+  expect(await listThreadAttachmentLinks(parentOther.client, threadId)).toEqual(
+    [],
+  )
+  expect(await listThreadAttachmentLinks(dirB.client, threadId)).toEqual([])
+  expect(await listThreadAttachmentLinks(dirA.client, 'not-a-uuid')).toEqual(
+    [],
+  )
+})
+
+test("sendMessage avec pièces jointes : validation et échec sans message orphelin", async () => {
+  const before = await admin
+    .from('messages')
+    .select('id')
+    .eq('thread_id', threadId)
+
+  await expect(
+    sendMessage(parentA.id, A, {
+      threadId,
+      body: 'Pièce refusée',
+      attachments: [
+        { fileName: 'x.html', contentType: 'text/html', bytes: pngBytes },
+      ],
+    }),
+  ).rejects.toThrow('invalid_attachment')
+
+  await expect(
+    sendMessage(parentA.id, A, {
+      threadId,
+      body: 'Trop lourd',
+      attachments: [
+        {
+          fileName: 'big.pdf',
+          contentType: 'application/pdf',
+          bytes: new Uint8Array(ATTACHMENT_MAX_SIZE + 1),
+        },
+      ],
+    }),
+  ).rejects.toThrow('attachment_too_large')
+
+  // Non-participant : refusé avant tout stockage.
+  await expect(
+    sendMessage(parentOther.id, A, {
+      threadId,
+      body: 'Intrus',
+      attachments: [
+        { fileName: 'x.png', contentType: 'image/png', bytes: pngBytes },
+      ],
+    }),
+  ).rejects.toThrow('forbidden')
+
+  // Texte obligatoire avec pièces jointes pour ouvrir un fil.
+  await expect(
+    startThread(parentA.id, A, {
+      studentId: studentA1,
+      subject: 'Sans texte',
+      attachments: [
+        { fileName: 'x.png', contentType: 'image/png', bytes: pngBytes },
+      ],
+    }),
+  ).rejects.toThrow('invalid')
+
+  const after = await admin
+    .from('messages')
+    .select('id')
+    .eq('thread_id', threadId)
+  expect(after.data?.length).toBe(before.data?.length)
+
+  const { data: orphanRows } = await admin
+    .from('message_attachments')
+    .select('id')
+    .eq('thread_id', threadId)
+    .eq('file_name', 'x.png')
+  expect(orphanRows).toEqual([])
+})
+
+test('RLS pièces jointes : insertion directe participant oui, usurpation et intrus refusés, lignes immuables', async () => {
+  const { data: message } = await admin
+    .from('messages')
+    .insert({
+      school_id: A,
+      thread_id: threadId,
+      sender_id: parentA.id,
+      body: 'Message de test RLS',
+    })
+    .select('id')
+    .single()
+  const messageId = message!.id as string
+  const insertRow = (userId: string, path: string) => ({
+    school_id: A,
+    thread_id: threadId,
+    message_id: messageId,
+    file_name: 'scan.png',
+    mime_type: 'image/png',
+    size_bytes: pngBytes.byteLength,
+    storage_path: path,
+    created_by: userId,
+  })
+
+  const ownPath = `${A}/${threadId}/${crypto.randomUUID()}`
+  const { error: ownError } = await parentA.client
+    .from('message_attachments')
+    .insert(insertRow(parentA.id, ownPath))
+  expect(ownError).toBeNull()
+
+  // Usurpation de created_by.
+  const { error: spoofError } = await parentA.client
+    .from('message_attachments')
+    .insert(insertRow(teacherA.id, `${A}/${threadId}/${crypto.randomUUID()}`))
+  expect(spoofError).not.toBeNull()
+
+  // Non-participant.
+  const { error: outsiderError } = await parentOther.client
+    .from('message_attachments')
+    .insert(insertRow(parentOther.id, `${A}/${threadId}/${crypto.randomUUID()}`))
+  expect(outsiderError).not.toBeNull()
+
+  // Message d'un autre fil : refusé.
+  const { data: otherThread } = await admin
+    .from('message_threads')
+    .select('id')
+    .eq('school_id', A)
+    .neq('id', threadId)
+    .limit(1)
+  if (otherThread && otherThread.length > 0) {
+    const { error: crossError } = await parentA.client
+      .from('message_attachments')
+      .insert({
+        ...insertRow(parentA.id, `${A}/${threadId}/${crypto.randomUUID()}`),
+        thread_id: otherThread[0].id as string,
+      })
+    expect(crossError).not.toBeNull()
+  }
+
+  // Immuable : pas d'update ni de delete pour authenticated.
+  const { error: updateError } = await parentA.client
+    .from('message_attachments')
+    .update({ file_name: 'modifié.png' })
+    .eq('storage_path', ownPath)
+  expect(updateError).not.toBeNull()
+  const { data: afterUpdate } = await admin
+    .from('message_attachments')
+    .select('file_name')
+    .eq('storage_path', ownPath)
+    .single()
+  expect(afterUpdate?.file_name).toBe('scan.png')
+
+  const { error: deleteError } = await parentA.client
+    .from('message_attachments')
+    .delete()
+    .eq('storage_path', ownPath)
+  expect(deleteError).not.toBeNull()
+
+  // Storage : insertion directe d'un participant dans un chemin de son fil
+  // autorisée ; chemin d'un autre fil / école refusé.
+  const objectPath = `${A}/${threadId}/${crypto.randomUUID()}`
+  const { error: storageInsert } = await parentA.client.storage
+    .from(ATTACHMENT_BUCKET)
+    .upload(objectPath, pngBytes, { contentType: 'image/png' })
+  expect(storageInsert).toBeNull()
+  const { error: storageOutsider } = await parentOther.client.storage
+    .from(ATTACHMENT_BUCKET)
+    .upload(`${A}/${threadId}/${crypto.randomUUID()}`, pngBytes, {
+      contentType: 'image/png',
+    })
+  expect(storageOutsider).not.toBeNull()
+  const { error: storageWrongSchool } = await parentA.client.storage
+    .from(ATTACHMENT_BUCKET)
+    .upload(`${B}/${threadId}/${crypto.randomUUID()}`, pngBytes, {
+      contentType: 'image/png',
+    })
+  expect(storageWrongSchool).not.toBeNull()
+})
+
+test('startThread avec message initial et pièce jointe', async () => {
+  const { id } = await startThread(parentA.id, A, {
+    studentId: studentA1,
+    subject: 'Photo du tableau',
+    body: 'Voici la photo prise en classe.',
+    attachments: [
+      { fileName: 'tableau.png', contentType: 'image/png', bytes: pngBytes },
+    ],
+  })
+  const { data: messages } = await teacherA.client
+    .from('messages')
+    .select('id')
+    .eq('thread_id', id)
+  expect(messages).toHaveLength(1)
+  const links = await listThreadAttachmentLinks(teacherA.client, id)
+  expect(links.map((link) => link.fileName)).toEqual(['tableau.png'])
+  expect(links[0].messageId).toBe(messages![0].id)
 })
