@@ -13,6 +13,7 @@ npm run db:status  # URLs, clés et état des conteneurs
 npm run db:up      # applique les migrations en attente
 npm run db:reset   # LOCAL uniquement : rejoue toutes les migrations (efface les données locales)
 npm run db:stop    # arrête la stack (volume de données conservé)
+npm run seed:demo  # école + 4 comptes synthétiques pour la démo locale (idempotent, local uniquement)
 ```
 
 Si `supabase` n'est pas résolu, utiliser `npx supabase <commande>` (CLI 3.8.0
@@ -41,7 +42,8 @@ netsh interface ipv4 show excludedportrange protocol=tcp
 
 - `db.major_version: 17`
 - `db.seed.enabled: false` : pas de `seed.sql`, les fixtures synthétiques sont
-  créées par les suites Vitest et Playwright.
+  créées par les suites Vitest et Playwright ; le jeu de démonstration local
+  est créé à la demande par `scripts/seed-demo.mjs` (`npm run seed:demo`).
 - `auth.site_url: http://127.0.0.1:3000` et redirections
   `http://localhost:3000`, `http://127.0.0.1:3100` (e2e).
 - `storage` : bucket privé `message-attachments` créé par la migration

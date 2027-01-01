@@ -14,6 +14,7 @@
     "db:status": "supabase status",
     "db:up": "supabase migration up",
     "db:reset": "supabase db reset",
+    "seed:demo": "node scripts/seed-demo.mjs",
     "tokens:sync": "node scripts/sync-design-tokens.mjs"
   },
   "dependencies": {
