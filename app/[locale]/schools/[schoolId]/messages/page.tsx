@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { pickEmbedded, type Locale } from '@/lib/schools'
 import { getUserEmails } from '@/lib/server/admin'
 import {
+  isImageAttachment,
   listThreadAttachmentLinks,
   type AttachmentLink,
 } from '@/lib/server/messaging'
@@ -276,25 +277,55 @@ export default async function MessagesPage({
                       <ul className="mt-2 flex flex-wrap gap-2">
                         {attachmentsByMessage
                           .get(message.id)!
-                          .map((attachment) => (
-                            <li key={attachment.id}>
-                              <a
-                                href={attachment.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title={t.messages.attachments.open}
-                                className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                              >
-                                <span aria-hidden="true">📎</span>
-                                <span className="truncate">
-                                  {attachment.fileName}
-                                </span>
-                                <span className="shrink-0 text-muted-foreground">
-                                  ({formatBytes(attachment.sizeBytes)})
-                                </span>
-                              </a>
-                            </li>
-                          ))}
+                          .map((attachment) =>
+                            isImageAttachment(attachment.mimeType) &&
+                            attachment.url ? (
+                              <li key={attachment.id}>
+                                <a
+                                  href={attachment.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={t.messages.attachments.open}
+                                  className="block max-w-full rounded-lg border border-border bg-card p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element -- signed URL valid 10 min: must not be cached by next/image */}
+                                  <img
+                                    src={attachment.url}
+                                    alt={attachment.fileName}
+                                    loading="lazy"
+                                    className="max-h-40 w-auto max-w-full rounded-md object-contain"
+                                  />
+                                  <span className="mt-1 flex max-w-full items-center gap-1.5 text-xs font-medium text-primary">
+                                    <span aria-hidden="true">🖼️</span>
+                                    <span className="truncate">
+                                      {attachment.fileName}
+                                    </span>
+                                    <span className="shrink-0 text-muted-foreground">
+                                      ({formatBytes(attachment.sizeBytes)})
+                                    </span>
+                                  </span>
+                                </a>
+                              </li>
+                            ) : (
+                              <li key={attachment.id}>
+                                <a
+                                  href={attachment.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={t.messages.attachments.open}
+                                  className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                                >
+                                  <span aria-hidden="true">📎</span>
+                                  <span className="truncate">
+                                    {attachment.fileName}
+                                  </span>
+                                  <span className="shrink-0 text-muted-foreground">
+                                    ({formatBytes(attachment.sizeBytes)})
+                                  </span>
+                                </a>
+                              </li>
+                            ),
+                          )}
                       </ul>
                     ) : null}
                   </li>
