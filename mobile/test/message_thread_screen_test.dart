@@ -13,6 +13,7 @@ Future<void> pumpThread(
   FakeMessagingRepository repository, {
   AttachmentPicker? pickAttachments,
   AttachmentOpener? openAttachmentUrl,
+  AttachmentImageBuilder? buildAttachmentImage,
 }) async {
   final language = LanguageController();
   final selection = SchoolSelectionController()
@@ -34,6 +35,7 @@ Future<void> pumpThread(
             thread: buildThread(id: 't1'),
             pickAttachments: pickAttachments,
             openAttachmentUrl: openAttachmentUrl,
+            buildAttachmentImage: buildAttachmentImage,
           ),
         ),
       ),
@@ -349,6 +351,100 @@ void main() {
     ]);
   });
 
+  testWidgets('image attachments render an inline thumbnail and open on tap', (
+    tester,
+  ) async {
+    final repository = FakeMessagingRepository()
+      ..messagesByThread = {
+        't1': [
+          buildMessage(id: 'm1', senderId: 'teacher-1', body: 'Photo'),
+          buildMessage(id: 'm2', senderId: 'teacher-1', body: 'Bulletin'),
+        ],
+      }
+      ..attachmentsByThread = {
+        't1': [
+          buildAttachment(
+            id: 'a1',
+            messageId: 'm1',
+            fileName: 'photo.png',
+            mimeType: 'image/png',
+            sizeBytes: 120000,
+            url: 'https://example.test/signed/photo.png',
+          ),
+          buildAttachment(
+            id: 'a2',
+            messageId: 'm2',
+            fileName: 'bulletin.pdf',
+            mimeType: 'application/pdf',
+            sizeBytes: 240000,
+            url: 'https://example.test/signed/bulletin.pdf',
+          ),
+        ],
+      };
+    final builtUrls = <String>[];
+    final opened = <String>[];
+
+    await pumpThread(
+      tester,
+      repository,
+      buildAttachmentImage: (context, url) {
+        builtUrls.add(url);
+        return SizedBox(key: ValueKey('thumb:$url'), width: 80, height: 60);
+      },
+      openAttachmentUrl: (url) async {
+        opened.add(url.toString());
+        return true;
+      },
+    );
+
+    // Only the image goes through the thumbnail builder; the PDF stays a chip.
+    expect(builtUrls, ['https://example.test/signed/photo.png']);
+    expect(
+      find.byKey(const ValueKey('thumb:https://example.test/signed/photo.png')),
+      findsOneWidget,
+    );
+    expect(find.text('photo.png (120 Ko)'), findsOneWidget);
+    expect(find.text('bulletin.pdf (240 Ko)'), findsOneWidget);
+
+    await tester.tap(find.text('photo.png (120 Ko)'));
+    await tester.pumpAndSettle();
+    expect(opened, ['https://example.test/signed/photo.png']);
+  });
+
+  testWidgets('image attachment without signed URL falls back to a file chip', (
+    tester,
+  ) async {
+    final repository = FakeMessagingRepository()
+      ..messagesByThread = {
+        't1': [buildMessage(id: 'm1', senderId: 'teacher-1', body: 'Photo')],
+      }
+      ..attachmentsByThread = {
+        't1': [
+          buildAttachment(
+            id: 'a1',
+            messageId: 'm1',
+            fileName: 'photo.png',
+            mimeType: 'image/png',
+            sizeBytes: 4000,
+            url: null,
+          ),
+        ],
+      };
+    var builderCalls = 0;
+
+    await pumpThread(
+      tester,
+      repository,
+      buildAttachmentImage: (context, url) {
+        builderCalls += 1;
+        return const SizedBox.shrink();
+      },
+    );
+
+    expect(builderCalls, 0);
+    expect(find.text('photo.png (4 Ko)'), findsOneWidget);
+  });
+
   group('attachment validation helpers', () {
     test('sanitizes names and validates count, type, emptiness and size', () {
       expect(sanitizeAttachmentName('..\\..\\dossier\\Bulletin.pdf'), 'Bulletin.pdf');
@@ -357,6 +453,14 @@ void main() {
       expect(formatAttachmentSize(512), '512 o');
       expect(formatAttachmentSize(120000), '120 Ko');
       expect(formatAttachmentSize(2500000), '2.5 Mo');
+
+      // Lot 28: only allowed image types are shown inline.
+      expect(isImageAttachment('image/png'), isTrue);
+      expect(isImageAttachment('image/jpeg'), isTrue);
+      expect(isImageAttachment(' IMAGE/WEBP '), isTrue);
+      expect(isImageAttachment('application/pdf'), isFalse);
+      expect(isImageAttachment('image/gif'), isFalse);
+      expect(isImageAttachment(''), isFalse);
 
       expect(validateAttachmentUploads(const []), isNull);
       expect(

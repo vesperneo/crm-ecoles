@@ -96,6 +96,18 @@ String formatAttachmentSize(int bytes) {
   return '$bytes o';
 }
 
+/// Image MIME types eligible for an inline thumbnail (lot 28).
+const Set<String> messageAttachmentImageMimeTypes = {
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+};
+
+/// True when [mimeType] is an allowed image; PDFs and unknown values are
+/// shown as a file chip only. Case-insensitive and tolerates whitespace.
+bool isImageAttachment(String mimeType) =>
+    messageAttachmentImageMimeTypes.contains(mimeType.trim().toLowerCase());
+
 /// A conversation thread about one student (`message_threads`).
 class MessageThread {
   const MessageThread({

@@ -17,6 +17,10 @@ typedef AttachmentPicker = Future<List<AttachmentUpload>?> Function();
 /// Opens a signed attachment URL; resolves to true on success.
 typedef AttachmentOpener = Future<bool> Function(Uri url);
 
+/// Builds the inline preview of an image attachment; defaults to
+/// `Image.network` on the signed URL (test seam, lot 28).
+typedef AttachmentImageBuilder = Widget Function(BuildContext context, String url);
+
 Future<List<AttachmentUpload>?> pickAttachmentsFromDevice() async {
   final files = await FilePicker.pickFiles(
     type: FileType.custom,
@@ -47,20 +51,23 @@ Future<bool> _openExternalUrl(Uri url) =>
 /// end side, sender labels resolved by the `message_thread_participants` RPC,
 /// and a reply composer. Messages are immutable; sending posts a new row and
 /// reloads through RLS. Lot 26: messages carry PDF/image attachments (up to
-/// 3, 5 MB each) shown as chips opening a short-lived signed URL.
+/// 3, 5 MB each) opening a short-lived signed URL. Lot 28: image attachments
+/// are shown as inline thumbnails (PDFs stay file chips).
 class MessageThreadScreen extends StatefulWidget {
   const MessageThreadScreen({
     super.key,
     required this.thread,
     this.pickAttachments,
     this.openAttachmentUrl,
+    this.buildAttachmentImage,
   });
 
   final MessageThread thread;
 
-  /// Test seams for the platform file picker / URL launcher.
+  /// Test seams for the platform file picker / URL launcher / image preview.
   final AttachmentPicker? pickAttachments;
   final AttachmentOpener? openAttachmentUrl;
+  final AttachmentImageBuilder? buildAttachmentImage;
 
   @override
   State<MessageThreadScreen> createState() => _MessageThreadScreenState();
@@ -360,6 +367,7 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
                 .where((attachment) => attachment.messageId == message.id)
                 .toList(),
             onOpenAttachment: _openAttachment,
+            buildImage: widget.buildAttachmentImage,
           ),
       ],
     );
@@ -454,6 +462,7 @@ class _MessageBubble extends StatelessWidget {
     required this.dateLabel,
     required this.attachments,
     required this.onOpenAttachment,
+    this.buildImage,
   });
 
   final String body;
@@ -462,6 +471,7 @@ class _MessageBubble extends StatelessWidget {
   final String dateLabel;
   final List<MessageAttachment> attachments;
   final ValueChanged<MessageAttachment> onOpenAttachment;
+  final AttachmentImageBuilder? buildImage;
 
   @override
   Widget build(BuildContext context) {
@@ -524,56 +534,179 @@ class _MessageBubble extends StatelessWidget {
                 runSpacing: 6,
                 children: [
                   for (final attachment in attachments)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: () => onOpenAttachment(attachment),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: own
-                              ? colors.onPrimaryContainer.withValues(
-                                  alpha: 0.10,
-                                )
-                              : colors.surface,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: own
-                                ? colors.onPrimaryContainer.withValues(
-                                    alpha: 0.30,
-                                  )
-                                : colors.outlineVariant,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.attach_file,
-                              size: 14,
-                              color: own
-                                  ? colors.onPrimaryContainer
-                                  : colors.onSurface,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${attachment.fileName} '
-                              '(${formatAttachmentSize(attachment.sizeBytes)})',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: own
-                                    ? colors.onPrimaryContainer
-                                    : colors.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
+                    if (isImageAttachment(attachment.mimeType) &&
+                        (attachment.url ?? '').isNotEmpty)
+                      _AttachmentThumbnail(
+                        attachment: attachment,
+                        own: own,
+                        buildImage: buildImage,
+                        onTap: () => onOpenAttachment(attachment),
+                      )
+                    else
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => onOpenAttachment(attachment),
+                        child: _AttachmentChip(attachment: attachment, own: own),
                       ),
-                    ),
                 ],
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// File chip (paperclip, name, size). Visual only: the caller wires the tap.
+class _AttachmentChip extends StatelessWidget {
+  const _AttachmentChip({required this.attachment, required this.own});
+
+  final MessageAttachment attachment;
+  final bool own;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: own
+            ? colors.onPrimaryContainer.withValues(alpha: 0.10)
+            : colors.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: own
+              ? colors.onPrimaryContainer.withValues(alpha: 0.30)
+              : colors.outlineVariant,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.attach_file,
+            size: 14,
+            color: own ? colors.onPrimaryContainer : colors.onSurface,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '${attachment.fileName} '
+            '(${formatAttachmentSize(attachment.sizeBytes)})',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: own ? colors.onPrimaryContainer : colors.onSurface,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Inline thumbnail for an image attachment (lot 28): loads the short-lived
+/// signed URL, opens it on tap and falls back to the file chip when the
+/// image cannot be loaded.
+class _AttachmentThumbnail extends StatelessWidget {
+  const _AttachmentThumbnail({
+    required this.attachment,
+    required this.own,
+    required this.onTap,
+    this.buildImage,
+  });
+
+  final MessageAttachment attachment;
+  final bool own;
+  final VoidCallback onTap;
+  final AttachmentImageBuilder? buildImage;
+
+  static const double _width = 168;
+  static const double _height = 126;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final url = attachment.url!;
+    final preview = buildImage != null
+        ? buildImage!(context, url)
+        : Image.network(
+            url,
+            width: _width,
+            height: _height,
+            fit: BoxFit.cover,
+            semanticLabel: attachment.fileName,
+            loadingBuilder: (context, child, loadingProgress) {
+              if (loadingProgress == null) return child;
+              return SizedBox(
+                width: _width,
+                height: _height,
+                child: const Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              );
+            },
+            // Broken/expired signed URL: the caption below still names the
+            // file and tapping opens the link externally.
+            errorBuilder: (context, error, stackTrace) => SizedBox(
+              width: _width,
+              height: _height,
+              child: Center(
+                child: Icon(
+                  Icons.broken_image_outlined,
+                  color: own ? colors.onPrimaryContainer : colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          );
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: own
+              ? colors.onPrimaryContainer.withValues(alpha: 0.10)
+              : colors.surface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: own
+                ? colors.onPrimaryContainer.withValues(alpha: 0.30)
+                : colors.outlineVariant,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: _width,
+                  maxHeight: _height,
+                ),
+                child: preview,
+              ),
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: _width,
+              child: Text(
+                '${attachment.fileName} '
+                '(${formatAttachmentSize(attachment.sizeBytes)})',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: own ? colors.onPrimaryContainer : colors.onSurface,
+                ),
+              ),
+            ),
           ],
         ),
       ),
